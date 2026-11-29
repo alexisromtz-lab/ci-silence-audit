@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   pruebas:
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) ya no publica binarios de 3.9: se fija 22.04.
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
