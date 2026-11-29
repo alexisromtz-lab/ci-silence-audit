@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Canarios del lector
+        run: python3 ci_silence_audit.py --self-test
+      - name: Pruebas
+        run: |
+          python3 -m pip install --quiet pytest
+          python3 -m pytest -q
+
+  propio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: El instrumento se audita vivo sobre su propio repositorio
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 ci_silence_audit.py "${{ github.repository }}"

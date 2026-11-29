@@ -1,0 +1,706 @@
+#!/usr/bin/env python3
+"""ci-silence-audit: un workflow que no puede votar tampoco puede fallar.
+
+El problema que mide este instrumento tiene una sola forma y dos caras.
+
+Una tuberia de CI se lee por sus corridas: si hay verdes, se supone que el
+codigo esta medido. Pero un workflow puede estar **declarado** en el arbol y no
+ser capaz de producir una sola corrida. Entonces no aparece en ningun censo de
+corridas, no genera rojos y su silencio se lee como aprobacion. La ausencia es
+del REGISTRO, no del objeto: el archivo sigue ahi y se ve impecable.
+
+Hay dos maneras de que eso pase, y este instrumento las separa:
+
+1. APAGADO. El workflow existe en el arbol y el registro de GitHub lo declara
+   `disabled_manually` o `disabled_inactivity`. Nadie lo apago por maldad: se
+   apagan para no gastar minutos en un repo privado, y el efecto colateral es
+   que la compuerta deja de votar.
+
+2. TRIGGER INALCANZABLE. El workflow esta `active` y su bloque `on:` no puede
+   dispararse nunca sobre lo que el repositorio realmente hace: filtra por
+   `master` cuando la rama por defecto es `main`, o solo acepta
+   `workflow_dispatch`, o su unico disparador automatico esta condicionado a
+   una rama que no existe. Un workflow encendido y sordo vota igual de poco que
+   uno apagado, y es mas dificil de ver: el registro dice `active`.
+
+El predicado, con `E_vivo` = los eventos que el repositorio emite solo
+(`push`, `pull_request`, `schedule`, `merge_group`):
+
+    Silencioso(w) <=> estado(w) en {disabled_manually, disabled_inactivity}
+                      o ( estado(w) == active y on(w) & E_vivo == vacio )
+                      o ( estado(w) == active y on(w) filtra a una rama que
+                           no es la default_branch )
+
+Uso
+---
+
+    ci-silence-audit owner/repo                  # vivo, por la API de GitHub
+    ci-silence-audit owner/repo --json           # el recibo completo
+    ci-silence-audit owner/repo --ref main       # la rama que se audita
+    ci-silence-audit --arbol-dir . --registro r.json   # replay sin red
+    ci-silence-audit owner/repo --self-test      # canarios del lector
+
+Codigos de salida
+-----------------
+
+    0   SANO: todo workflow declarado esta encendido y puede dispararse
+    1   SILENCIO: al menos un workflow no puede votar (la causa se nombra)
+    2   NO_MEDIDO: no se pudo leer el sujeto (acceso, red, argumentos)
+
+Regla de honestidad: `2` nunca se degrada a `0`. Un fallo de lectura no es un
+repositorio sano, igual que un cero de universo no es un cero del objeto.
+
+Dependencias externas: ninguna. La red se usa solo por `urllib` contra la API
+publica de GitHub; el token, si existe, se lee de `GITHUB_TOKEN` o `GH_TOKEN`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import fnmatch
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+
+__version__ = "0.1.0"
+
+API = "https://api.github.com"
+
+RC_SANO = 0
+RC_SILENCIO = 1
+RC_NO_MEDIDO = 2
+
+ACTIVO = "ACTIVO"
+APAGADO = "APAGADO"
+SIN_REGISTRO = "SIN_REGISTRO"
+CLASES_ESTADO = (ACTIVO, APAGADO, SIN_REGISTRO)
+
+ALCANZABLE = "ALCANZABLE"
+INALCANZABLE = "INALCANZABLE"
+NO_MEDIDO = "NO_MEDIDO"
+REUTILIZABLE = "REUTILIZABLE"
+VEREDICTOS_TRIGGER = (ALCANZABLE, INALCANZABLE, REUTILIZABLE, NO_MEDIDO)
+
+# Un evento es automatico si GitHub lo emite solo. La lista esta cerrada a
+# proposito: un evento que no figura aqui se publica NO_MEDIDO, no se asume
+# vivo. Asumir vivo es la direccion peligrosa del instrumento.
+EVENTOS_AUTOMATICOS = (
+    "branch_protection_rule", "check_run", "check_suite", "create", "delete",
+    "deployment", "deployment_status", "discussion", "discussion_comment",
+    "fork", "gollum", "issue_comment", "issues", "label", "merge_group",
+    "milestone", "page_build", "project", "project_card", "project_column",
+    "public", "pull_request", "pull_request_review",
+    "pull_request_review_comment", "pull_request_target", "push",
+    "registry_package", "release", "repository_dispatch", "schedule",
+    "status", "watch", "workflow_run",
+)
+
+# Solo estos filtran por rama: para el resto, la rama no decide si corre.
+EVENTOS_CON_FILTRO_DE_RAMA = (
+    "push", "pull_request", "pull_request_target", "merge_group", "workflow_run",
+)
+
+# Ni automaticos ni silencio: alguien tiene que invocarlos.
+EVENTO_MANUAL = "workflow_dispatch"
+EVENTO_REUTILIZABLE = "workflow_call"
+
+ESTADOS_APAGADOS = ("disabled_manually", "disabled_inactivity")
+
+PREFIJO = ".github/workflows/"
+EXTENSIONES = (".yml", ".yaml")
+
+# Causas de silencio, nombradas. Una causa sin nombre no es un hallazgo.
+C_APAGADO_MANUAL = "APAGADO_A_MANO"
+C_APAGADO_INACTIVIDAD = "APAGADO_POR_INACTIVIDAD"
+C_SIN_DISPARADOR = "SIN_DISPARADOR_AUTOMATICO"
+C_RAMA_INALCANZABLE = "RAMA_INALCANZABLE"
+C_TRIGGER_NO_LEIDO = "TRIGGER_NO_LEIDO"
+C_REUTILIZABLE = "SOLO_POR_LLAMADA"
+C_EVENTO_NO_RECONOCIDO = "EVENTO_NO_RECONOCIDO"
+C_REGISTRO_NO_CUBRE = "REGISTRO_NO_CUBRE_LA_REF"
+
+
+class ErrorDeLectura(Exception):
+    """No se pudo leer el sujeto. Es NO_MEDIDO, nunca un cero."""
+
+
+# --------------------------------------------------------------------------
+# Lector del bloque `on:` sin PyYAML
+# --------------------------------------------------------------------------
+#
+# Un `yaml.safe_load` traeria una dependencia y, en YAML 1.1, la clave `on` se
+# convierte en el booleano `True`: el lector tendria que saber que "True" es
+# "on". Aqui solo hace falta el primer nivel del bloque de disparadores, asi que
+# se lee por indentacion, que es determinista y no depende del dialecto.
+
+
+def _indentacion(linea: str) -> int:
+    return len(linea) - len(linea.lstrip(" "))
+
+
+def _limpia(valor: str) -> str:
+    return valor.split("#", 1)[0].strip().strip("'\"")
+
+
+def _lista_o_escalar(valor: str) -> list:
+    """`push` · `[push, pull_request]` · `"push"` -> lista de eventos."""
+    valor = _limpia(valor)
+    if not valor:
+        return []
+    if valor.startswith("[") and valor.endswith("]"):
+        dentro = valor[1:-1]
+        return [_limpia(parte) for parte in dentro.split(",") if _limpia(parte)]
+    return [valor]
+
+
+def leer_disparadores(texto: str) -> dict:
+    """Devuelve `{evento: {"branches": [...], "branches-ignore": [...]}}`.
+
+    Un evento con `None` en sus listas significa «sin filtro de rama», que es
+    distinto de «filtra por una lista vacia». La diferencia decide si el
+    workflow puede votar.
+    """
+    lineas = texto.splitlines()
+    inicio = None
+    for indice, linea in enumerate(lineas):
+        if re.match(r"^on\s*:", linea):
+            inicio = indice
+            break
+        # `"on":` y `'on':` aparecen cuando alguien cito la clave a proposito.
+        if re.match(r"^[\"']on[\"']\s*:", linea):
+            inicio = indice
+            break
+    if inicio is None:
+        return {}
+
+    cabecera = lineas[inicio]
+    en_linea = _lista_o_escalar(cabecera.split(":", 1)[1])
+    if en_linea:
+        return {evento: {"branches": None, "branches-ignore": None} for evento in en_linea}
+
+    disparadores = {}
+    evento_actual = None
+    filtro_actual = None
+    base = None
+    for linea in lineas[inicio + 1:]:
+        if not linea.strip() or linea.lstrip().startswith("#"):
+            continue
+        sangria = _indentacion(linea)
+        if base is None:
+            if sangria == 0:
+                break  # el bloque `on:` termino sin claves
+            base = sangria
+        if sangria < base:
+            break
+        contenido = linea.strip()
+        if sangria == base:
+            if not contenido.endswith(":") and ":" not in contenido:
+                break
+            clave = _limpia(contenido.split(":", 1)[0])
+            resto = contenido.split(":", 1)[1] if ":" in contenido else ""
+            evento_actual = clave
+            disparadores.setdefault(clave, {"branches": None, "branches-ignore": None})
+            filtro_actual = None
+            if _limpia(resto):
+                # Forma rara pero valida: `push: {branches: [main]}` en una linea.
+                for nombre in ("branches-ignore", "branches"):
+                    patron = re.search(nombre + r"\s*:\s*\[([^\]]*)\]", resto)
+                    if patron:
+                        disparadores[clave][nombre] = [
+                            _limpia(parte) for parte in patron.group(1).split(",") if _limpia(parte)
+                        ]
+            continue
+        if evento_actual is None:
+            continue
+        if contenido.endswith(":") or ":" in contenido:
+            nombre = _limpia(contenido.split(":", 1)[0])
+            resto = contenido.split(":", 1)[1]
+            if nombre in ("branches", "branches-ignore"):
+                filtro_actual = nombre
+                valores = _lista_o_escalar(resto)
+                disparadores[evento_actual][nombre] = valores or []
+            else:
+                filtro_actual = None
+            continue
+        if filtro_actual is not None:
+            item = _limpia(contenido.lstrip("-").strip())
+            if item:
+                actual = disparadores[evento_actual][filtro_actual] or []
+                actual.append(item)
+                disparadores[evento_actual][filtro_actual] = actual
+    return disparadores
+
+
+def _cubre(patron: str, rama: str) -> bool:
+    if patron == rama:
+        return True
+    if patron.endswith("/**"):
+        return rama.startswith(patron[:-3])
+    return fnmatch.fnmatchcase(rama, patron)
+
+
+def _evento_alcanza(evento, datos, rama_default):
+    """(alcanza, motivo). Solo los eventos con filtro de rama pueden no alcanzar."""
+    if evento not in EVENTOS_CON_FILTRO_DE_RAMA:
+        return True, None
+    datos = datos or {}
+    ramas = datos.get("branches")
+    ignoradas = datos.get("branches-ignore")
+    if ramas is not None:
+        if not ramas:
+            return False, "%s[branches] declara una lista vacia" % evento
+        if not any(_cubre(patron, rama_default) for patron in ramas):
+            return False, "%s[branches] no cubre `%s`: %s" % (
+                evento, rama_default, ", ".join(ramas))
+    if ignoradas and any(_cubre(patron, rama_default) for patron in ignoradas):
+        return False, "%s[branches-ignore] excluye `%s`" % (evento, rama_default)
+    return True, None
+
+
+def clasificar_disparador(texto: str, rama_default: str) -> dict:
+    """Veredicto del bloque `on:` de un workflow, con su causa si la hay.
+
+    El workflow corre si al menos un evento automatico alcanza la rama por
+    defecto. Un evento con filtro que no la cubre no anula a otro que si.
+    """
+    disparadores = leer_disparadores(texto)
+    if not disparadores:
+        return {"trigger": NO_MEDIDO, "eventos": [], "causa": C_TRIGGER_NO_LEIDO,
+                "detalle": "sin bloque `on:` legible"}
+
+    eventos = sorted(disparadores)
+    automaticos = [e for e in eventos if e in EVENTOS_AUTOMATICOS]
+    desconocidos = [e for e in eventos
+                    if e not in EVENTOS_AUTOMATICOS
+                    and e not in (EVENTO_MANUAL, EVENTO_REUTILIZABLE)]
+
+    if automaticos:
+        motivos = []
+        for evento in automaticos:
+            alcanza, motivo = _evento_alcanza(evento, disparadores.get(evento), rama_default)
+            if alcanza:
+                return {"trigger": ALCANZABLE, "eventos": eventos, "causa": None,
+                        "detalle": None}
+            motivos.append(motivo)
+        return {"trigger": INALCANZABLE, "eventos": eventos,
+                "causa": C_RAMA_INALCANZABLE, "detalle": "; ".join(motivos)}
+
+    if EVENTO_REUTILIZABLE in eventos:
+        return {"trigger": REUTILIZABLE, "eventos": eventos, "causa": C_REUTILIZABLE,
+                "detalle": "solo corre si otro workflow lo invoca; hay que cruzar "
+                           "llamadas para saber si alguien lo hace"}
+
+    if desconocidos:
+        return {"trigger": NO_MEDIDO, "eventos": eventos, "causa": C_EVENTO_NO_RECONOCIDO,
+                "detalle": "evento fuera de la lista cerrada: " + ", ".join(desconocidos)}
+
+    return {"trigger": INALCANZABLE, "eventos": eventos, "causa": C_SIN_DISPARADOR,
+            "detalle": "solo se dispara a mano: " + ", ".join(eventos)}
+
+
+# --------------------------------------------------------------------------
+# Particion del universo
+# --------------------------------------------------------------------------
+
+
+def _ruta_workflow(ruta: str) -> bool:
+    if not ruta.startswith(PREFIJO):
+        return False
+    if ruta.count("/") != 2:
+        return False
+    return ruta.endswith(EXTENSIONES)
+
+
+def particionar(arbol, registro, contenidos=None, rama_default="main",
+                registro_autoritativo=True) -> dict:
+    """`arbol` son rutas; `registro`, entradas de la API con `path` y `state`.
+
+    `contenidos` es un mapa `ruta -> texto` opcional: sin el, un workflow
+    ACTIVO se publica con `NO_MEDIDO` en su trigger, no como sano. La falta de
+    contenido es una falta de medicion, y esa es la direccion peligrosa.
+
+    `registro_autoritativo` dice si el registro describe la ref auditada. La API
+    de Actions habla de la rama por defecto: al auditar un tag, un workflow del
+    arbol sin entrada en el registro no esta muerto, esta fuera del alcance del
+    registro. Se publica NO_MEDIDO, no silencio.
+    """
+    contenidos = contenidos or {}
+    rutas = sorted({ruta for ruta in arbol if _ruta_workflow(ruta)})
+    estado_por_ruta = {}
+    for entrada in registro:
+        ruta = entrada.get("path") or entrada.get("name") or ""
+        if not ruta.startswith(PREFIJO):
+            continue
+        estado_por_ruta[ruta] = (entrada.get("state") or "").strip()
+
+    filas = []
+    for ruta in rutas:
+        estado = estado_por_ruta.get(ruta, "")
+        if not estado and not registro_autoritativo:
+            fila = {"path": ruta, "state": None, "clase": SIN_REGISTRO,
+                    "trigger": NO_MEDIDO, "eventos": [], "causa": C_REGISTRO_NO_CUBRE,
+                    "detalle": "el registro de Actions no cubre esta ref",
+                    "silencioso": False, "no_medido": True}
+            filas.append(fila)
+            continue
+        if not estado:
+            clase = SIN_REGISTRO
+        elif estado == "active":
+            clase = ACTIVO
+        elif estado in ESTADOS_APAGADOS:
+            clase = APAGADO
+        else:
+            # Un estado que no se sabe leer no es ACTIVO: es NO_MEDIDO.
+            clase = SIN_REGISTRO
+
+        fila = {"path": ruta, "state": estado or None, "clase": clase,
+                "trigger": NO_MEDIDO, "eventos": [], "causa": None, "detalle": None}
+
+        if clase == APAGADO:
+            fila["causa"] = (C_APAGADO_MANUAL if estado == "disabled_manually"
+                             else C_APAGADO_INACTIVIDAD)
+            fila["detalle"] = "el registro dice `%s`" % estado
+        elif clase == SIN_REGISTRO:
+            fila["detalle"] = ("sin entrada en el registro" if not estado
+                               else "estado ilegible `%s`" % estado)
+        elif ruta in contenidos:
+            veredicto = clasificar_disparador(contenidos[ruta], rama_default)
+            fila.update(veredicto)
+        else:
+            fila["detalle"] = "contenido no leido"
+
+        fila["silencioso"] = (fila["clase"] in (APAGADO, SIN_REGISTRO)
+                              or fila["trigger"] == INALCANZABLE)
+        fila["no_medido"] = fila["clase"] == ACTIVO and fila["trigger"] == NO_MEDIDO
+        filas.append(fila)
+
+    fuera_de_la_ref = sorted(ruta for ruta in estado_por_ruta if ruta not in rutas)
+    particion = {clase: sum(1 for fila in filas if fila["clase"] == clase)
+                 for clase in CLASES_ESTADO}
+    silenciosos = [fila for fila in filas if fila["silencioso"]]
+
+    no_medidos = [fila for fila in filas if fila["no_medido"]]
+    # Un workflow manual no es un defecto: es una decision. Se separa para no
+    # cobrarle al dueno un hallazgo que el mismo escribio.
+    solo_manual = bool(silenciosos) and all(
+        fila["causa"] in (C_SIN_DISPARADOR, C_REUTILIZABLE) for fila in silenciosos)
+    if not rutas:
+        veredicto, rc = "UNIVERSO_VACIO", RC_NO_MEDIDO
+    elif solo_manual:
+        veredicto, rc = "SOLO_MANUAL", RC_SILENCIO
+    elif silenciosos:
+        veredicto, rc = "SILENCIO", RC_SILENCIO
+    elif no_medidos:
+        # Un hueco no es un cero: sin medir el disparador no se firma la salud.
+        veredicto, rc = "PARCIAL", RC_NO_MEDIDO
+    else:
+        veredicto, rc = "SANO", RC_SANO
+
+    return {
+        "rama_default": rama_default,
+        "universo": {"arbol": len(rutas), "registro": len(estado_por_ruta)},
+        "particion": particion,
+        "veredicto": veredicto,
+        "rc": rc,
+        "silenciosos": len(silenciosos),
+        "no_medidos": len(no_medidos),
+        "workflows": filas,
+        "fuera_de_la_ref": fuera_de_la_ref,
+    }
+
+
+# --------------------------------------------------------------------------
+# Fuentes: vivo (API) y replay (disco)
+# --------------------------------------------------------------------------
+
+
+def _token():
+    return os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
+
+
+def _api(ruta, token=None, aceptar_404=False):
+    cabeceras = {"Accept": "application/vnd.github+json",
+                 "User-Agent": "ci-silence-audit/" + __version__}
+    if token:
+        cabeceras["Authorization"] = "Bearer " + token
+    peticion = urllib.request.Request(API + ruta, headers=cabeceras)
+    try:
+        with urllib.request.urlopen(peticion, timeout=30) as respuesta:
+            return json.loads(respuesta.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if aceptar_404 and error.code == 404:
+            return None
+        if error.code in (401, 403, 404):
+            raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
+        raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
+    except urllib.error.URLError as error:
+        raise ErrorDeLectura("sin red hacia %s: %s" % (API, error.reason))
+
+
+def _decodificar(bloque) -> str:
+    return base64.b64decode(bloque.get("content") or "").decode("utf-8", "replace")
+
+
+def auditar_vivo(repositorio: str, ref=None, token=None) -> dict:
+    if "/" not in repositorio:
+        raise ErrorDeLectura("se espera owner/repo, llego %r" % repositorio)
+    token = token if token is not None else _token()
+    info = _api("/repos/" + repositorio, token)
+    # Dos ramas distintas y no intercambiables: `rama` es el arbol que se lee;
+    # `default_branch` es contra quien se compara todo filtro `branches:`. Si se
+    # audita un tag, comparar contra el tag marcaria inalcanzable a todo.
+    default_branch = info.get("default_branch") or "main"
+    rama = ref or default_branch
+
+    lista = _api("/repos/%s/contents/.github/workflows?ref=%s" % (repositorio, rama),
+                 token, aceptar_404=True)
+    if lista is None:
+        raise ErrorDeLectura("%s no publica .github/workflows en `%s`" % (repositorio, rama))
+
+    arbol, contenidos = [], {}
+    for entrada in lista:
+        if entrada.get("type") != "file":
+            continue
+        ruta = entrada.get("path") or ""
+        if not _ruta_workflow(ruta):
+            continue
+        arbol.append(ruta)
+
+    registro, total, pagina = [], None, 1
+    while True:
+        trozo = _api("/repos/%s/actions/workflows?per_page=100&page=%d" % (repositorio, pagina), token)
+        if total is None:
+            total = trozo.get("total_count")
+        lote = trozo.get("workflows") or []
+        registro.extend(lote)
+        if not lote or len(lote) < 100:
+            break
+        pagina += 1
+        if pagina > 50:
+            raise ErrorDeLectura("el registro no termina: 50 paginas sin cierre")
+    if isinstance(total, int) and total > len(registro):
+        raise ErrorDeLectura("registro truncado: total_count=%d, leidos=%d" % (total, len(registro)))
+
+    # El contenido solo se pide para los que estan encendidos: un workflow
+    # apagado ya tiene su causa y leerlo gastaria una llamada sin cambiar nada.
+    estados = {}
+    for entrada in registro:
+        ruta = entrada.get("path") or ""
+        estados[ruta] = (entrada.get("state") or "").strip()
+    for ruta in arbol:
+        if estados.get(ruta) != "active":
+            continue
+        detalle = _api("/repos/%s/contents/%s?ref=%s" % (repositorio, ruta, rama),
+                       token, aceptar_404=True)
+        if detalle and detalle.get("content"):
+            contenidos[ruta] = _decodificar(detalle)
+
+    resultado = particionar(arbol, registro, contenidos, default_branch,
+                            registro_autoritativo=(rama == default_branch))
+    resultado["sujeto"] = repositorio
+    resultado["ref"] = rama
+    return resultado
+
+
+def auditar_disco(directorio: str, ruta_registro=None, rama_default="main") -> dict:
+    import pathlib
+
+    raiz = pathlib.Path(directorio)
+    if not raiz.is_dir():
+        raise ErrorDeLectura("%s no es un directorio" % directorio)
+    base = raiz / ".github" / "workflows"
+    arbol, contenidos = [], {}
+    if base.is_dir():
+        for archivo in sorted(base.iterdir()):
+            if archivo.is_file() and archivo.name.endswith(EXTENSIONES):
+                ruta = PREFIJO + archivo.name
+                arbol.append(ruta)
+                contenidos[ruta] = archivo.read_text(encoding="utf-8", errors="replace")
+
+    if not ruta_registro:
+        # Sin registro no hay conciliacion: el arbol solo no dice si un workflow
+        # esta apagado. Inventar un verde aqui seria el defecto que se audita.
+        raise ErrorDeLectura("replay sin registro: hace falta --registro con el JSON "
+                             "de /repos/<owner>/<repo>/actions/workflows")
+    registro = []
+    if ruta_registro:
+        try:
+            registro = json.loads(pathlib.Path(ruta_registro).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise ErrorDeLectura("registro ilegible: %s" % error)
+        if isinstance(registro, dict):
+            registro = registro.get("workflows") or []
+
+    resultado = particionar(arbol, registro, contenidos, rama_default)
+    resultado["sujeto"] = str(raiz)
+    resultado["ref"] = rama_default
+    return resultado
+
+
+# --------------------------------------------------------------------------
+# Salida
+# --------------------------------------------------------------------------
+
+
+def publicar(resultado: dict, como_json=False) -> None:
+    if como_json:
+        print(json.dumps(resultado, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    print("SUJETO: %s @ %s" % (resultado.get("sujeto"), resultado.get("ref")))
+    particion = resultado["particion"]
+    print("UNIVERSO: %d archivos en el arbol · %d entradas en el registro"
+          % (resultado["universo"]["arbol"], resultado["universo"]["registro"]))
+    print("PARTICION: ACTIVO=%d · APAGADO=%d · SIN_REGISTRO=%d"
+          % (particion[ACTIVO], particion[APAGADO], particion[SIN_REGISTRO]))
+    for fila in resultado["workflows"]:
+        if not fila["silencioso"]:
+            continue
+        print("  %-10s %-20s %s"
+              % (fila["clase"], fila["causa"] or "-", fila["path"]))
+        if fila["detalle"]:
+            print("             %s" % fila["detalle"])
+    fuera = resultado["fuera_de_la_ref"]
+    if fuera:
+        print("FUERA_DE_LA_REF (registro con historial, ausentes del arbol de `%s`; no votan): %d"
+              % (resultado["ref"], len(fuera)))
+        for ruta in fuera:
+            print("  %s" % ruta)
+    print("VEREDICTO: %s · silenciosos=%d · no_medidos=%d"
+          % (resultado["veredicto"], resultado["silenciosos"], resultado["no_medidos"]))
+
+
+# --------------------------------------------------------------------------
+# Canarios
+# --------------------------------------------------------------------------
+
+
+def self_test() -> int:
+    fallos = []
+
+    def check(condicion, mensaje):
+        if not condicion:
+            fallos.append(mensaje)
+
+    # Formas reales del bloque `on:`.
+    uno = leer_disparadores("on: push\n")
+    check(list(uno) == ["push"], "forma escalar")
+    lista = leer_disparadores("on: [push, pull_request]\n")
+    check(sorted(lista) == ["pull_request", "push"], "forma de lista en linea")
+    anidado = leer_disparadores(
+        "on:\n  push:\n    branches: [main, 'rel/**']\n  pull_request:\n")
+    check(sorted(anidado) == ["pull_request", "push"], "forma anidada")
+    check(anidado["push"]["branches"] == ["main", "rel/**"], "lista de ramas en linea")
+    bloque = leer_disparadores(
+        "on:\n  push:\n    branches:\n      - main\n      - dev\n")
+    check(bloque["push"]["branches"] == ["main", "dev"], "lista de ramas en bloque")
+    check("pull_request" not in leer_disparadores("on:\n  workflow_dispatch:\n"),
+          "solo dispatch no da pull_request")
+
+    # Un bloque ausente no es un bloque vacio: es NO_MEDIDO.
+    check(leer_disparadores("name: x\n") == {}, "sin `on:` no hay disparadores")
+
+    # Clasificacion.
+    check(clasificar_disparador("on: push\n", "main")["trigger"] == ALCANZABLE, "push es alcanzable")
+    check(clasificar_disparador("on:\n  workflow_dispatch:\n", "main")["causa"] == C_SIN_DISPARADOR,
+          "solo dispatch es inalcanzable")
+    master = clasificar_disparador("on:\n  push:\n    branches: [master]\n", "main")
+    check(master["trigger"] == INALCANZABLE, "master contra main es inalcanzable")
+    check(master["causa"] == C_RAMA_INALCANZABLE, "la causa se nombra")
+    comodin = clasificar_disparador("on:\n  push:\n    branches: ['*']\n", "main")
+    check(comodin["trigger"] == ALCANZABLE, "el comodin cubre main")
+    ignorada = clasificar_disparador("on:\n  push:\n    branches-ignore: [main]\n", "main")
+    check(ignorada["trigger"] == INALCANZABLE, "branches-ignore nombra la default")
+    otra = clasificar_disparador("on:\n  push:\n    branches-ignore: [gh-pages]\n", "main")
+    check(otra["trigger"] == ALCANZABLE, "ignorar otra rama no apaga main")
+    plan = clasificar_disparador("on:\n  schedule:\n    - cron: '0 0 * * *'\n", "main")
+    check(plan["trigger"] == ALCANZABLE, "schedule es automatico")
+
+    # Particion.
+    registro = [
+        {"path": ".github/workflows/a.yml", "state": "active"},
+        {"path": ".github/workflows/b.yml", "state": "disabled_manually"},
+        {"path": ".github/workflows/c.yml", "state": "active"},
+        {"path": ".github/workflows/z.yml", "state": "active"},
+        {"path": "dynamic/pages/pages-build-deployment", "state": "active"},
+    ]
+    arbol = [".github/workflows/a.yml", ".github/workflows/b.yml", ".github/workflows/c.yml"]
+    contenidos = {".github/workflows/a.yml": "on: push\n",
+                  ".github/workflows/c.yml": "on:\n  workflow_dispatch:\n"}
+    salida = particionar(arbol, registro, contenidos, "main")
+    check(salida["particion"] == {ACTIVO: 2, APAGADO: 1, SIN_REGISTRO: 0}, "particion de tres clases")
+    check(salida["universo"] == {"arbol": 3, "registro": 4}, "el ausente del arbol esta en el registro")
+    check(salida["fuera_de_la_ref"] == [".github/workflows/z.yml"], "el ausente del arbol se nombra")
+    check(salida["veredicto"] == "SILENCIO", "un apagado no es sano")
+    check(salida["rc"] == RC_SILENCIO, "el rc acompana al veredicto")
+
+    # Direccion peligrosa: la ausencia de lectura nunca es verde.
+    vacio = particionar([], [], {}, "main")
+    check(vacio["rc"] == RC_NO_MEDIDO, "universo vacio no es sano")
+    check(vacio["veredicto"] == "UNIVERSO_VACIO", "y se nombra")
+    sin_contenido = particionar([".github/workflows/a.yml"], [{"path": ".github/workflows/a.yml",
+                                                             "state": "active"}], {}, "main")
+    check(sin_contenido["workflows"][0]["trigger"] == NO_MEDIDO,
+          "sin contenido el trigger es NO_MEDIDO")
+
+    # Un estado que no se sabe leer no es ACTIVO.
+    raro = particionar([".github/workflows/a.yml"],
+                       [{"path": ".github/workflows/a.yml", "state": "que_es_esto"}], {}, "main")
+    check(raro["workflows"][0]["clase"] == SIN_REGISTRO, "estado ilegible no es activo")
+
+    # Un workflow que solo vive en subcarpeta no entra al universo.
+    check(not _ruta_workflow(".github/workflows/x/y.yml"), "subcarpeta no es workflow de primer nivel")
+
+    print(("FALLOS %d: %s" % (len(fallos), " | ".join(fallos))) if fallos else
+          "SELF-TEST OK · 2 fuentes · 3 clases de estado · %d veredictos de trigger · 3 codigos de salida" % len(VEREDICTOS_TRIGGER))
+    return RC_SANO if not fallos else RC_NO_MEDIDO
+
+
+# --------------------------------------------------------------------------
+# CLI
+# --------------------------------------------------------------------------
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="ci-silence-audit",
+        description="Detecta workflows declarados que no pueden votar: apagados o con trigger inalcanzable.")
+    parser.add_argument("repositorio", nargs="?", help="owner/repo a auditar")
+    parser.add_argument("--ref", default=None, help="rama a auditar (por defecto la default del repo)")
+    parser.add_argument("--arbol-dir", default=None, help="auditar un checkout local en vez de la API")
+    parser.add_argument("--registro", default=None, help="JSON con el registro de workflows (replay)")
+    parser.add_argument("--rama-default", default="main", help="rama por defecto para el replay local")
+    parser.add_argument("--json", action="store_true", help="recibo completo en JSON")
+    parser.add_argument("--token", default=None, help="token de GitHub (o GITHUB_TOKEN/GH_TOKEN)")
+    parser.add_argument("--self-test", action="store_true", help="canarios del lector")
+    parser.add_argument("--version", action="version", version="ci-silence-audit " + __version__)
+    args = parser.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
+
+    try:
+        if args.arbol_dir:
+            resultado = auditar_disco(args.arbol_dir, args.registro, args.rama_default)
+        elif args.repositorio:
+            resultado = auditar_vivo(args.repositorio, args.ref, args.token)
+        else:
+            parser.print_usage(sys.stderr)
+            print("error: se espera owner/repo o --arbol-dir", file=sys.stderr)
+            return RC_NO_MEDIDO
+    except ErrorDeLectura as error:
+        print("NO_MEDIDO: %s" % error, file=sys.stderr)
+        if args.json:
+            print(json.dumps({"veredicto": "NO_MEDIDO", "rc": RC_NO_MEDIDO,
+                              "error": str(error)}, ensure_ascii=False, indent=2))
+        return RC_NO_MEDIDO
+
+    publicar(resultado, args.json)
+    return resultado["rc"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

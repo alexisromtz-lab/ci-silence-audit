@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ci-silence-audit"
+version = "0.1.0"
+description = "Detecta workflows de GitHub Actions que no pueden ejecutarse: apagados, sin disparador automatico o con filtro de rama inalcanzable."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Alexis Romero" }]
+keywords = ["github-actions", "ci", "audit", "workflows", "silence"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/alexisromtz-lab/ci-silence-audit"
+
+[project.scripts]
+ci-silence-audit = "ci_silence_audit:main"
+
+[tool.setuptools]
+py-modules = ["ci_silence_audit"]

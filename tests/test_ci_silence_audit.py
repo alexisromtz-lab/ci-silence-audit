@@ -1,0 +1,286 @@
+"""Pruebas del instrumento. Cubren las fronteras que deciden un veredicto."""
+
+import json
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+import ci_silence_audit as csa  # noqa: E402
+
+
+class LectorDeDisparadores(unittest.TestCase):
+    def test_escalar(self):
+        self.assertEqual(list(csa.leer_disparadores("on: push\njobs:\n  a:\n")), ["push"])
+
+    def test_lista_en_linea(self):
+        leidos = csa.leer_disparadores("on: [push, pull_request]\n")
+        self.assertEqual(sorted(leidos), ["pull_request", "push"])
+
+    def test_clave_citada(self):
+        self.assertEqual(list(csa.leer_disparadores('"on": push\n')), ["push"])
+
+    def test_bloque_con_filtro(self):
+        texto = (
+            "on:\n"
+            "  push:\n"
+            "    branches:\n"
+            "      - main\n"
+            "      - 'releases/**'\n"
+            "    paths-ignore:\n"
+            "      - 'docs/**'\n"
+            "  schedule:\n"
+            "    - cron: '0 3 * * *'\n"
+            "jobs:\n"
+            "  a:\n"
+            "    runs-on: ubuntu-latest\n"
+        )
+        leidos = csa.leer_disparadores(texto)
+        self.assertEqual(sorted(leidos), ["push", "schedule"])
+        self.assertEqual(leidos["push"]["branches"], ["main", "releases/**"])
+        self.assertIsNone(leidos["schedule"]["branches"])
+
+    def test_evento_sin_filtro_es_none_no_vacio(self):
+        leidos = csa.leer_disparadores("on:\n  pull_request:\n  push:\n    branches: [main]\n")
+        self.assertIsNone(leidos["pull_request"]["branches"])
+        self.assertEqual(leidos["push"]["branches"], ["main"])
+
+    def test_sin_bloque_on(self):
+        self.assertEqual(csa.leer_disparadores("jobs:\n  a:\n    runs-on: ubuntu-latest\n"), {})
+
+
+class VeredictoDeTrigger(unittest.TestCase):
+    def clasificar(self, texto, rama="main"):
+        return csa.clasificar_disparador(texto, rama)
+
+    def test_sano(self):
+        salida = self.clasificar("on: push\n")
+        self.assertEqual(salida["trigger"], csa.ALCANZABLE)
+        self.assertIsNone(salida["causa"])
+
+    def test_master_contra_main(self):
+        salida = self.clasificar("on:\n  push:\n    branches: [master]\n")
+        self.assertEqual(salida["trigger"], csa.INALCANZABLE)
+        self.assertEqual(salida["causa"], csa.C_RAMA_INALCANZABLE)
+
+    def test_un_evento_que_alcanza_salva_al_workflow(self):
+        # El defecto que este instrumento no puede cometer: falso rojo.
+        texto = "on:\n  push:\n    branches: [master]\n  pull_request:\n"
+        self.assertEqual(self.clasificar(texto)["trigger"], csa.ALCANZABLE)
+
+    def test_comodin_de_subrama(self):
+        texto = "on:\n  push:\n    branches: ['releases/**']\n"
+        self.assertEqual(self.clasificar(texto, "releases/1.x")["trigger"], csa.ALCANZABLE)
+        self.assertEqual(self.clasificar(texto, "main")["trigger"], csa.INALCANZABLE)
+
+    def test_comodin_de_prefijo(self):
+        texto = "on:\n  push:\n    branches: ['ma*']\n"
+        self.assertEqual(self.clasificar(texto)["trigger"], csa.ALCANZABLE)
+
+    def test_branches_ignore_excluye_la_default(self):
+        texto = "on:\n  push:\n    branches-ignore: [main]\n"
+        salida = self.clasificar(texto)
+        self.assertEqual(salida["trigger"], csa.INALCANZABLE)
+        self.assertIn("branches-ignore", salida["detalle"])
+
+    def test_branches_ignore_de_otra_rama_no_afecta(self):
+        texto = "on:\n  push:\n    branches-ignore: ['releases/**']\n"
+        self.assertEqual(self.clasificar(texto)["trigger"], csa.ALCANZABLE)
+
+    def test_branches_vacio_es_inalcanzable(self):
+        texto = "on:\n  push:\n    branches: []\n"
+        self.assertEqual(self.clasificar(texto)["trigger"], csa.INALCANZABLE)
+
+    def test_solo_manual(self):
+        salida = self.clasificar("on: workflow_dispatch\n")
+        self.assertEqual(salida["trigger"], csa.INALCANZABLE)
+        self.assertEqual(salida["causa"], csa.C_SIN_DISPARADOR)
+
+    def test_reutilizable_no_es_silencio(self):
+        salida = self.clasificar("on:\n  workflow_call:\n    inputs:\n      x:\n        type: string\n")
+        self.assertEqual(salida["trigger"], csa.REUTILIZABLE)
+        self.assertEqual(salida["causa"], csa.C_REUTILIZABLE)
+
+    def test_manual_mas_reutilizable(self):
+        salida = self.clasificar("on: [workflow_dispatch, workflow_call]\n")
+        self.assertEqual(salida["trigger"], csa.REUTILIZABLE)
+
+    def test_evento_fuera_de_la_lista_no_se_asume_vivo(self):
+        salida = self.clasificar("on: eventos_del_futuro\n")
+        self.assertEqual(salida["trigger"], csa.NO_MEDIDO)
+        self.assertEqual(salida["causa"], csa.C_EVENTO_NO_RECONOCIDO)
+
+    def test_evento_desconocido_junto_a_uno_conocido(self):
+        salida = self.clasificar("on: [push, eventos_del_futuro]\n")
+        self.assertEqual(salida["trigger"], csa.ALCANZABLE)
+
+    def test_workflow_run_no_filtra_por_rama(self):
+        salida = self.clasificar("on:\n  workflow_run:\n    workflows: [ci]\n    types: [completed]\n")
+        self.assertEqual(salida["trigger"], csa.ALCANZABLE)
+
+    def test_sin_on_es_no_medido(self):
+        self.assertEqual(self.clasificar("jobs:\n  a:\n    runs-on: ubuntu-latest\n")["trigger"],
+                         csa.NO_MEDIDO)
+
+
+class Particion(unittest.TestCase):
+    def registro(self, *pares):
+        return [{"path": ruta, "state": estado} for ruta, estado in pares]
+
+    def test_tres_clases(self):
+        salida = csa.particionar(
+            [".github/workflows/a.yml", ".github/workflows/b.yml", ".github/workflows/c.yml"],
+            self.registro((".github/workflows/a.yml", "active"),
+                          (".github/workflows/b.yml", "disabled_manually"),
+                          (".github/workflows/c.yml", "disabled_inactivity")),
+            {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual(salida["particion"],
+                         {csa.ACTIVO: 1, csa.APAGADO: 2, csa.SIN_REGISTRO: 0})
+        self.assertEqual(salida["veredicto"], "SILENCIO")
+        self.assertEqual(salida["rc"], csa.RC_SILENCIO)
+        causas = {f["path"]: f["causa"] for f in salida["workflows"]}
+        self.assertEqual(causas[".github/workflows/b.yml"], csa.C_APAGADO_MANUAL)
+        self.assertEqual(causas[".github/workflows/c.yml"], csa.C_APAGADO_INACTIVIDAD)
+
+    def test_sano(self):
+        salida = csa.particionar([".github/workflows/a.yml"],
+                                 self.registro((".github/workflows/a.yml", "active")),
+                                 {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual((salida["veredicto"], salida["rc"]), ("SANO", csa.RC_SANO))
+
+    def test_estado_ilegible_no_es_activo(self):
+        salida = csa.particionar([".github/workflows/a.yml"],
+                                 self.registro((".github/workflows/a.yml", "borrado")),
+                                 {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual(salida["workflows"][0]["clase"], csa.SIN_REGISTRO)
+        self.assertEqual(salida["rc"], csa.RC_SILENCIO)
+
+    def test_sin_contenido_no_es_sano(self):
+        salida = csa.particionar([".github/workflows/a.yml"],
+                                 self.registro((".github/workflows/a.yml", "active")),
+                                 {}, "main")
+        self.assertEqual(salida["workflows"][0]["trigger"], csa.NO_MEDIDO)
+        self.assertEqual((salida["veredicto"], salida["rc"]), ("PARCIAL", csa.RC_NO_MEDIDO))
+
+    def test_universo_vacio_es_rc_2(self):
+        salida = csa.particionar([], [], {}, "main")
+        self.assertEqual((salida["veredicto"], salida["rc"]), ("UNIVERSO_VACIO", csa.RC_NO_MEDIDO))
+
+    def test_ausente_del_arbol_se_nombra_y_no_vota(self):
+        salida = csa.particionar([".github/workflows/a.yml"],
+                                 self.registro((".github/workflows/a.yml", "active"),
+                                               (".github/workflows/z.yml", "active")),
+                                 {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual(salida["fuera_de_la_ref"], [".github/workflows/z.yml"])
+        self.assertEqual(salida["particion"][csa.ACTIVO], 1)
+        self.assertEqual(salida["veredicto"], "SANO")
+
+    def test_solo_manuales_se_nombran_como_tales(self):
+        salida = csa.particionar([".github/workflows/a.yml"],
+                                 self.registro((".github/workflows/a.yml", "active")),
+                                 {".github/workflows/a.yml": "on: workflow_dispatch\n"}, "main")
+        self.assertEqual((salida["veredicto"], salida["rc"]), ("SOLO_MANUAL", csa.RC_SILENCIO))
+
+    def test_manual_mas_apagado_es_silencio(self):
+        salida = csa.particionar(
+            [".github/workflows/a.yml", ".github/workflows/b.yml"],
+            self.registro((".github/workflows/a.yml", "active"),
+                          (".github/workflows/b.yml", "disabled_manually")),
+            {".github/workflows/a.yml": "on: workflow_dispatch\n"}, "main")
+        self.assertEqual(salida["veredicto"], "SILENCIO")
+
+    def test_registro_que_no_cubre_la_ref_no_es_silencio(self):
+        salida = csa.particionar([".github/workflows/viejo.yml"], [],
+                                 {".github/workflows/viejo.yml": "on: push\n"},
+                                 "main", registro_autoritativo=False)
+        self.assertEqual(salida["silenciosos"], 0)
+        self.assertEqual(salida["workflows"][0]["causa"], csa.C_REGISTRO_NO_CUBRE)
+        self.assertEqual((salida["veredicto"], salida["rc"]), ("PARCIAL", csa.RC_NO_MEDIDO))
+
+    def test_en_la_rama_por_defecto_si_es_silencio(self):
+        salida = csa.particionar([".github/workflows/a.yml"], [],
+                                 {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual(salida["veredicto"], "SILENCIO")
+
+    def test_dinamicos_y_subcarpetas_no_entran(self):
+        salida = csa.particionar(
+            [".github/workflows/sub/anidado.yml", ".github/workflows/notas.txt",
+             ".github/workflows/a.yml"],
+            self.registro(("dynamic/dependabot/update-graph", "active"),
+                          (".github/workflows/a.yml", "active")),
+            {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual(salida["universo"], {"arbol": 1, "registro": 1})
+
+
+class Replay(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.raiz = pathlib.Path(self.tmp.name)
+        flujos = self.raiz / ".github" / "workflows"
+        flujos.mkdir(parents=True)
+        (flujos / "sano.yml").write_text("on: push\n", encoding="utf-8")
+        (flujos / "muerto.yml").write_text(
+            "on:\n  push:\n    branches: [master]\n", encoding="utf-8")
+        self.registro = self.raiz / "registro.json"
+        self.registro.write_text(json.dumps({"total_count": 2, "workflows": [
+            {"path": ".github/workflows/sano.yml", "state": "active"},
+            {"path": ".github/workflows/muerto.yml", "state": "active"},
+        ]}), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_replay_por_cli(self):
+        rc = csa.main(["--arbol-dir", str(self.raiz), "--registro", str(self.registro),
+                       "--rama-default", "main", "--json"])
+        self.assertEqual(rc, csa.RC_SILENCIO)
+
+    def test_replay_sin_registro_es_no_medido(self):
+        with self.assertRaises(csa.ErrorDeLectura):
+            csa.auditar_disco(str(self.raiz), None, "main")
+
+    def test_replay_sano(self):
+        (self.raiz / ".github" / "workflows" / "muerto.yml").unlink()
+        self.registro.write_text(json.dumps({"workflows": [
+            {"path": ".github/workflows/sano.yml", "state": "active"}]}), encoding="utf-8")
+        self.assertEqual(csa.main(["--arbol-dir", str(self.raiz),
+                                   "--registro", str(self.registro)]), csa.RC_SANO)
+
+    def test_cli_sin_argumentos(self):
+        self.assertEqual(csa.main([]), csa.RC_NO_MEDIDO)
+
+    def test_owner_repo_mal_formado(self):
+        with self.assertRaises(csa.ErrorDeLectura):
+            csa.auditar_vivo("sin-barra", None, None)
+
+    def test_directorio_inexistente(self):
+        with self.assertRaises(csa.ErrorDeLectura):
+            csa.auditar_disco(str(self.raiz / "no-existe"), str(self.registro))
+
+
+class Contrato(unittest.TestCase):
+    def test_canarios(self):
+        self.assertEqual(csa.self_test(), csa.RC_SANO)
+
+    def test_codigos_de_salida_distintos(self):
+        self.assertEqual({csa.RC_SANO, csa.RC_SILENCIO, csa.RC_NO_MEDIDO}, {0, 1, 2})
+
+    def test_todo_evento_automatico_es_conocido(self):
+        for evento in csa.EVENTOS_AUTOMATICOS:
+            self.assertNotIn(evento, (csa.EVENTO_MANUAL, csa.EVENTO_REUTILIZABLE))
+
+    def test_los_que_filtran_por_rama_son_automaticos(self):
+        for evento in csa.EVENTOS_CON_FILTRO_DE_RAMA:
+            self.assertIn(evento, csa.EVENTOS_AUTOMATICOS)
+
+    def test_sin_dependencias_externas(self):
+        texto = pathlib.Path(csa.__file__).read_text(encoding="utf-8")
+        for modulo in ("yaml", "requests", "click", "httpx"):
+            self.assertNotIn("import %s" % modulo, texto)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,53 @@
+name: CI silence audit
+description: Audita los workflows de un repositorio y falla si alguno no puede ejecutarse.
+author: alexisromtz-lab
+branding:
+  icon: activity
+  color: red
+
+inputs:
+  repository:
+    description: "owner/repo a auditar. Por defecto, el repositorio del workflow."
+    required: false
+    default: ${{ github.repository }}
+  ref:
+    description: Rama o tag a auditar. Por defecto, la rama por defecto del repositorio.
+    required: false
+    default: ""
+  token:
+    description: Token con permiso de lectura sobre Actions. Por defecto, el del workflow.
+    required: false
+    default: ${{ github.token }}
+  json:
+    description: "Si vale true, imprime el recibo JSON completo."
+    required: false
+    default: "false"
+
+outputs:
+  veredicto:
+    description: "SANO, SILENCIO, PARCIAL o UNIVERSO_VACIO"
+    value: ${{ steps.audit.outputs.veredicto }}
+  silenciosos:
+    description: Numero de workflows que no pueden ejecutarse
+    value: ${{ steps.audit.outputs.silenciosos }}
+
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        set -o pipefail
+        args=("${{ inputs.repository }}")
+        if [ -n "${{ inputs.ref }}" ]; then args+=(--ref "${{ inputs.ref }}"); fi
+        if [ "${{ inputs.json }}" = "true" ]; then args+=(--json); fi
+        salida="$(python3 "${{ github.action_path }}/ci_silence_audit.py" "${args[@]}")"
+        rc=$?
+        echo "$salida"
+        veredicto="$(printf '%s\n' "$salida" | sed -n 's/^VEREDICTO: \([A-Z_]*\).*/\1/p' | head -1)"
+        conteo="$(printf '%s\n' "$salida" | sed -n 's/.*silenciosos=\([0-9]*\).*/\1/p' | head -1)"
+        echo "veredicto=${veredicto:-NO_MEDIDO}" >> "$GITHUB_OUTPUT"
+        echo "silenciosos=${conteo:-0}" >> "$GITHUB_OUTPUT"
+        exit "$rc"
