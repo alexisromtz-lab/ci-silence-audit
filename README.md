@@ -106,6 +106,22 @@ tres** cuya automatización crítica existe y sólo corre si alguien se acuerda:
 y lo que se factura. Y un caso de la muestra (gradio, 410 ramas) parecía silencio y era una rama de
 release bien puesta: 0.1.2 lo retiró en vez de cobrarlo.
 
+### Y no es «así lo diseñaron»: publican el triple
+
+La defensa obvia de una guarda manual es que el proyecto publica a mano por diseño. Se midió contra
+`GET /repos/{o}/{r}/releases` ([`tools/medir_cadencia.py`](tools/medir_cadencia.py)) y la defensa no
+se sostiene:
+
+| grupo | mediana de releases en 12 meses | publican al menos una vez al mes |
+|---|---:|---:|
+| con fricción (`SILENCIO` / `SOLO_MANUAL`) | **26** | **73 %** |
+| `SANO` | 9 | 40 % |
+
+Los repositorios cuya automatización crítica es manual publican **2,9 veces más seguido** que los
+sanos. Nadie corta 26 releases al año a mano por elegancia: los corta a mano porque sus guardas no
+llegan. La cadencia **no** explica la fricción (AUC 0,313 — el signo va al revés de la explicación
+benigna), y el detalle de los 6 sujetos `NO_MEDIDO` está en [`HALLAZGOS.md`](HALLAZGOS.md).
+
 ## Las cuatro reglas que lo hacen honesto
 
 1. **Sin contenido no hay verde.** Un workflow activo cuyo `on:` no se pudo leer sale

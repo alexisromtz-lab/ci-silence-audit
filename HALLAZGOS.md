@@ -133,6 +133,49 @@ paga por sujeto, se paga por sujeto que la necesita.
 producto no es «GitHub te apagó el cron» —esa no se midió ni una vez—, es «alguien apagó una guarda
 rota y nadie volvió a encenderla». Cambia el argumento de venta, no el instrumento.
 
+## Corrida D — la cadencia de release no explica la fricción
+
+`SOLO_MANUAL` tenía una explicación alternativa legítima antes de venderlo: *el repositorio publica a
+mano porque así lo diseñó, y sus guardas manuales son la consecuencia*. Si esa explicación se
+sostuviera, el 61 % sería una descripción y no un defecto, y la ficha comercial sería un falso rojo.
+
+Se midió con [`../tools/medir_cadencia.py`](../tools/medir_cadencia.py) sobre los 31 recibos de la
+corrida C: releases publicadas por el sujeto en los últimos 365 días (`GET /repos/{o}/{r}/releases`,
+paginado hasta cruzar el año) y mediana de días entre releases consecutivos.
+
+**Predicción pre-registrada antes de la primera corrida (29-Nov-2026):** la cadencia **no** separa a
+los sujetos con fricción de los sanos — AUC < 0,70 y cociente de medianas < 2 — porque los sujetos con
+más fricción (uv, ruff, streamlit, prisma) son justamente proyectos de release frecuente.
+
+| grupo | n medidos | mediana releases/12 m | ≥ 1 release/mes |
+|---|---:|---:|---:|
+| con fricción (`SILENCIO` o `SOLO_MANUAL`) | 15 | **26** | **11/15 = 73 %** |
+| `SANO` | 10 | **9** | 4/10 = 40 % |
+
+**AUC 0,313** · cociente de medianas **0,35** · veredicto del instrumento: **`CADENCIA_NO_EXPLICA`**
+(RC 0). El falsador que habría tumbado la oferta —AUC ≥ 0,70 y sanos publicando ≥ 2× más seguido— **no
+se cumple, y el signo va al revés**: los repositorios cuya automatización crítica es manual publican
+**2,9 veces más seguido** que los sanos. Un equipo que corta 26 releases al año no puede estar
+publicando a mano por diseño: está publicando a mano porque sus guardas no llegan.
+
+Reproducción: `GITHUB_TOKEN=… python3 tools/medir_cadencia.py --recibos evidencia/barrido_31_20261129_v012 --salida evidencia/barrido_31_20261129_v012/cadencia_31.json`
+(7 min de reloj con `--paralelo 12`; el JSON guarda sujeto, veredicto, `releases_12m`, `p50_dias_entre_releases` y `dias_desde_ultimo_release`).
+
+**Lo que esta corrida no mide, y se publica con ella:**
+
+- **6 sujetos `NO_MEDIDO`** (`astral-sh/ruff`, `astral-sh/uv`, `biomejs/biome`, `tenstorrent/tt-metal`,
+  `open-webui/open-webui`, `vllm-project/vllm-omni`): la respuesta se cortó a mitad (`IncompleteRead`,
+  `Unterminated string` a 386 231 caracteres en uv, `socket.timeout` en tt-metal) incluso con páginas
+  de 30 y degradación a 10. Cuatro de los seis son del grupo con fricción y publican rápido, así que
+  excluirlos **debilita** el hallazgo: la mediana real sería igual o mayor.
+- **2 sujetos truncados** en el tope de 400 releases (`vercel/next.js`, `gradio-app/gradio`, ambos
+  `420`): su cuenta es una cota inferior.
+- **`django/django` mide 0** releases en 12 meses: es un cero del instrumento (publica por tags de git
+  sin Release), no un cero del sujeto. Se publica como `0`, no como `NO_MEDIDO`, y la diferencia
+  importa.
+- No mide **causalidad**: mide que la explicación benigna no se sostiene y que la correlación corre en
+  la dirección contraria.
+
 ## Corridas A y B — historia
 
 Se conservan como línea base y como evidencia citada con su propia versión.

@@ -16,6 +16,7 @@ el diagnóstico se reproduce en un comando.
 
 **Sujeto:** `tenstorrent/tt-metal` · **rama auditada:** `main` · **fecha:** 2026-11-30 (UTC)
 **Recibo:** [`tenstorrent__tt-metal.json`](tenstorrent__tt-metal.json) · instrumento `ci-silence-audit 0.1.2` @ `db84813`
+**Cadencia de release:** `NO_MEDIDO` — la respuesta de `GET /releases` se corta (`socket.timeout`) incluso con páginas de 30; el sujeto no se excluye de la ficha, se declara el hueco. Ver [`cadencia_31.json`](cadencia_31.json).
 
 **Comando de verificación (lo corre el cliente, sin darnos acceso):**
 
@@ -75,6 +76,7 @@ resuelve contra el `recibo.json` de la fecha declarada, no contra el estado de h
 
 **Sujeto:** `apache/airflow` · **rama auditada:** `main` · **fecha:** 2026-11-30 (UTC)
 **Recibo:** [`apache__airflow.json`](apache__airflow.json) · instrumento `ci-silence-audit 0.1.2` @ `db84813`
+**Cadencia de release:** **23** releases en los últimos 12 meses (una cada **11** días), con **9** workflows que sólo corren a mano. Ver [`cadencia_31.json`](cadencia_31.json).
 
 ## 1. Resumen en una frase
 
@@ -130,6 +132,7 @@ Idéntica a la ficha anterior: se reproduce el comando y se compara fila por fil
 
 **Sujeto:** `streamlit/streamlit` · **rama auditada:** `develop` · **fecha:** 2026-11-30 (UTC)
 **Recibo:** [`streamlit__streamlit.json`](streamlit__streamlit.json) · instrumento `ci-silence-audit 0.1.2` @ `db84813`
+**Cadencia de release:** **23** releases en los últimos 12 meses (una cada **13** días), y sus **7** workflows silenciosos son todos manuales. Ver [`cadencia_31.json`](cadencia_31.json).
 
 ## 1. Resumen en una frase
 
@@ -179,6 +182,7 @@ Idéntica a las anteriores.
 
 **Sujeto:** `prisma/prisma` · **rama auditada:** `main` · **fecha:** 2026-11-30 (UTC)
 **Recibo:** [`prisma__prisma.json`](prisma__prisma.json) · instrumento `ci-silence-audit 0.1.2` @ `db84813`
+**Cadencia de release:** **43** releases en los últimos 12 meses (una cada **2** días), y sus **7** workflows silenciosos son todos manuales. Ver [`cadencia_31.json`](cadencia_31.json).
 
 ## 1. Resumen en una frase
 
