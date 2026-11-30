@@ -66,7 +66,7 @@ import sys
 import urllib.error
 import urllib.request
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 API = "https://api.github.com"
 
@@ -381,6 +381,12 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
     fuera_de_la_ref = sorted(ruta for ruta in estado_por_ruta if ruta not in rutas)
     particion = {clase: sum(1 for fila in filas if fila["clase"] == clase)
                  for clase in CLASES_ESTADO}
+    # Dos causas de apagado y dos historias distintas: una guarda que un operador
+    # apago y no volvio a encender no es lo mismo que un cron que GitHub pauso
+    # solo. El agregado se publica siempre, tambien en cero: un cero medido no es
+    # un hueco.
+    apagados_por_causa = {causa: sum(1 for fila in filas if fila["causa"] == causa)
+                          for causa in (C_APAGADO_MANUAL, C_APAGADO_INACTIVIDAD)}
     silenciosos = [fila for fila in filas if fila["silencioso"]]
 
     no_medidos = [fila for fila in filas if fila["no_medido"]]
@@ -404,6 +410,7 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
         "rama_default": rama_default,
         "universo": {"arbol": len(rutas), "registro": len(estado_por_ruta)},
         "particion": particion,
+        "apagados_por_causa": apagados_por_causa,
         "veredicto": veredicto,
         "rc": rc,
         "silenciosos": len(silenciosos),
@@ -556,6 +563,9 @@ def publicar(resultado: dict, como_json=False) -> None:
           % (resultado["universo"]["arbol"], resultado["universo"]["registro"]))
     print("PARTICION: ACTIVO=%d · APAGADO=%d · SIN_REGISTRO=%d"
           % (particion[ACTIVO], particion[APAGADO], particion[SIN_REGISTRO]))
+    por_causa = resultado["apagados_por_causa"]
+    print("APAGADOS POR CAUSA: A_MANO=%d · POR_INACTIVIDAD=%d"
+          % (por_causa[C_APAGADO_MANUAL], por_causa[C_APAGADO_INACTIVIDAD]))
     for fila in resultado["workflows"]:
         if not fila["silencioso"]:
             continue
@@ -636,6 +646,8 @@ def self_test() -> int:
     check(salida["fuera_de_la_ref"] == [".github/workflows/z.yml"], "el ausente del arbol se nombra")
     check(salida["veredicto"] == "SILENCIO", "un apagado no es sano")
     check(salida["rc"] == RC_SILENCIO, "el rc acompana al veredicto")
+    check(salida["apagados_por_causa"] == {C_APAGADO_MANUAL: 1, C_APAGADO_INACTIVIDAD: 0},
+          "el apagado a mano y el de inactividad se cuentan por separado")
 
     # Direccion peligrosa: la ausencia de lectura nunca es verde.
     vacio = particionar([], [], {}, "main")

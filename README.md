@@ -53,6 +53,12 @@ Causas nombradas, nunca un booleano suelto:
 
 Códigos de salida: **0** sano · **1** hay silencio · **2** no se pudo medir.
 
+Las dos causas de apagado se publican **también como agregado**, en texto y en `--json`
+(`"apagados_por_causa": {"APAGADO_A_MANO": n, "APAGADO_POR_INACTIVIDAD": m}`). Son dos historias
+distintas: `disabled_manually` es una guarda que un operador apagó y no volvió a encender;
+`disabled_inactivity` es un cron que GitHub pausó solo tras 60 días sin actividad. El agregado se
+imprime en cero cuando no hay apagados: un cero medido no es un hueco.
+
 ## Las tres reglas que lo hacen honesto
 
 1. **Sin contenido no hay verde.** Un workflow activo cuyo `on:` no se pudo leer sale
@@ -67,7 +73,7 @@ Códigos de salida: **0** sano · **1** hay silencio · **2** no se pudo medir.
 ## En CI
 
 ```yaml
-- uses: alexisromtz-lab/ci-silence-audit@v0.1.0
+- uses: alexisromtz-lab/ci-silence-audit@v0.1.1
   with:
     repository: ${{ github.repository }}
 ```

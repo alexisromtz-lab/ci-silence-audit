@@ -144,6 +144,26 @@ class Particion(unittest.TestCase):
         causas = {f["path"]: f["causa"] for f in salida["workflows"]}
         self.assertEqual(causas[".github/workflows/b.yml"], csa.C_APAGADO_MANUAL)
         self.assertEqual(causas[".github/workflows/c.yml"], csa.C_APAGADO_INACTIVIDAD)
+        self.assertEqual(salida["apagados_por_causa"],
+                         {csa.C_APAGADO_MANUAL: 1, csa.C_APAGADO_INACTIVIDAD: 1})
+
+    def test_el_agregado_de_causas_separa_las_dos_historias(self):
+        # Un cron que GitHub pauso solo no es una guarda que alguien apago: si el
+        # agregado las suma, el recibo no permite distinguir la venta.
+        salida = csa.particionar(
+            [".github/workflows/a.yml", ".github/workflows/b.yml"],
+            self.registro((".github/workflows/a.yml", "disabled_inactivity"),
+                          (".github/workflows/b.yml", "disabled_inactivity")),
+            {}, "main")
+        self.assertEqual(salida["apagados_por_causa"],
+                         {csa.C_APAGADO_MANUAL: 0, csa.C_APAGADO_INACTIVIDAD: 2})
+
+    def test_sin_apagados_las_dos_causas_se_publican_en_cero(self):
+        salida = csa.particionar([".github/workflows/a.yml"],
+                                 self.registro((".github/workflows/a.yml", "active")),
+                                 {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual(salida["apagados_por_causa"],
+                         {csa.C_APAGADO_MANUAL: 0, csa.C_APAGADO_INACTIVIDAD: 0})
 
     def test_sano(self):
         salida = csa.particionar([".github/workflows/a.yml"],
@@ -259,6 +279,27 @@ class Replay(unittest.TestCase):
     def test_directorio_inexistente(self):
         with self.assertRaises(csa.ErrorDeLectura):
             csa.auditar_disco(str(self.raiz / "no-existe"), str(self.registro))
+
+
+class Barrido(unittest.TestCase):
+    def test_la_fila_del_barrido_separa_las_dos_causas(self):
+        sys.path.insert(0, str(pathlib.Path(csa.__file__).resolve().parent / "tools"))
+        import barrido
+
+        recibo = {"sujeto": "a/b", "ref": "main", "universo": {"arbol": 2},
+                  "particion": {csa.ACTIVO: 0}, "veredicto": "SILENCIO",
+                  "rc": csa.RC_SILENCIO,
+                  "apagados_por_causa": {csa.C_APAGADO_MANUAL: 1,
+                                         csa.C_APAGADO_INACTIVIDAD: 3}}
+        self.assertEqual(barrido.fila(recibo).split("\t"),
+                         ["a/b", "main", "2", "0", "1", "3", "SILENCIO", "1"])
+
+    def test_un_recibo_no_medido_no_inventa_conteos(self):
+        sys.path.insert(0, str(pathlib.Path(csa.__file__).resolve().parent / "tools"))
+        import barrido
+
+        fila = barrido.fila({"sujeto": "a/b", "veredicto": "NO_MEDIDO", "rc": 2}).split("\t")
+        self.assertEqual(fila[4:6], ["-", "-"])
 
 
 class Contrato(unittest.TestCase):
