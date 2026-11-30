@@ -51,6 +51,17 @@ class LectorDeDisparadores(unittest.TestCase):
     def test_sin_bloque_on(self):
         self.assertEqual(csa.leer_disparadores("jobs:\n  a:\n    runs-on: ubuntu-latest\n"), {})
 
+    def test_forma_de_secuencia(self):
+        # `on:` + lista de eventos. biomejs/biome y trpc/trpc la usan en main.
+        texto = ("# Automatically labels PRs\nname: Label PRs\n\non:\n"
+                 "  - pull_request_target\n\njobs:\n  triage:\n    runs-on: ubuntu-latest\n")
+        self.assertEqual(list(csa.leer_disparadores(texto)), ["pull_request_target"])
+
+    def test_forma_de_secuencia_con_varios_eventos(self):
+        leidos = csa.leer_disparadores("on:\n  - push\n  - pull_request\njobs:\n  a:\n")
+        self.assertEqual(sorted(leidos), ["pull_request", "push"])
+        self.assertIsNone(leidos["push"]["branches"])
+
 
 class VeredictoDeTrigger(unittest.TestCase):
     def clasificar(self, texto, rama="main"):

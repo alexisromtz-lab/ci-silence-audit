@@ -197,6 +197,14 @@ def leer_disparadores(texto: str) -> dict:
         if sangria < base:
             break
         contenido = linea.strip()
+        if sangria == base and contenido.startswith("-"):
+            # Forma de secuencia, valida y comun: `on:` seguido de la lista de
+            # eventos. Sin esta rama el lector publicaba TRIGGER_NO_LEIDO sobre
+            # un archivo que si se puede leer.
+            for evento in _lista_o_escalar(contenido[1:]):
+                disparadores.setdefault(evento, {"branches": None, "branches-ignore": None})
+            evento_actual = None
+            continue
         if sangria == base:
             if not contenido.endswith(":") and ":" not in contenido:
                 break
@@ -609,6 +617,9 @@ def self_test() -> int:
     check(bloque["push"]["branches"] == ["main", "dev"], "lista de ramas en bloque")
     check("pull_request" not in leer_disparadores("on:\n  workflow_dispatch:\n"),
           "solo dispatch no da pull_request")
+    secuencia = leer_disparadores("name: Label PRs\n\non:\n  - pull_request_target\n  - push\n")
+    check(sorted(secuencia) == ["pull_request_target", "push"],
+          "forma de secuencia: `on:` y una lista de eventos")
 
     # Un bloque ausente no es un bloque vacio: es NO_MEDIDO.
     check(leer_disparadores("name: x\n") == {}, "sin `on:` no hay disparadores")

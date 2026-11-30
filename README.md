@@ -89,6 +89,9 @@ python3 -m pytest -q
 
 Sin dependencias externas: biblioteca estándar y `urllib`. El bloque `on:` se lee por
 indentación, no con un parser YAML — en YAML 1.1 la clave `on` se convierte en el booleano
-`true`, y un lector que no lo sabe audita otro archivo del que cree.
+`true`, y un lector que no lo sabe audita otro archivo del que cree. Formas leídas:
+`on: push`, `on: [push, pull_request]`, el bloque de claves con filtros y la secuencia
+(`on:` + `- pull_request_target`). Una forma que el lector no conoce sale `NO_MEDIDO`,
+nunca verde.
 
 Licencia MIT.
