@@ -3,7 +3,7 @@ huggingface/transformers	main	60	59	60	1	1	0	1	0	0	SECURITY.md	-	1
 vllm-project/vllm	main	23	23	23	0	0	0	0	0	0	SECURITY.md	https://github.com/vllm-project/vllm/security/advisories/new	0
 langchain-ai/langchain	master	27	27	27	0	0	0	0	0	0	SIN_POLITICA	-	0
 ollama/ollama	main	7	7	7	0	0	0	0	0	0	SECURITY.md	https://github.com/ollama/ollama/security/advisories/new	0
-pytorch/pytorch	main	161	158	120	90	90	0	3	80	7	SECURITY.md	https://github.com/pytorch/pytorch/security/advisories/new	1
+pytorch/pytorch	main	161	158	161	39	39	0	4	35	0	SECURITY.md	https://github.com/pytorch/pytorch/security/advisories/new	1
 tensorflow/tensorflow	master	18	14	18	0	0	0	0	0	0	SECURITY.md	-	0
 mlflow/mlflow	master	72	72	72	1	1	0	1	0	0	SECURITY.md	https://huntr.com/	1
 ray-project/ray	master	5	5	5	0	0	0	0	0	0	SECURITY.md	-	0
@@ -16,7 +16,7 @@ apache/airflow	main	67	65	67	3	3	0	1	0	2	.github/SECURITY.md	-	1
 keycloak/keycloak	main	17	16	17	0	0	0	0	0	0	SECURITY.md	-	0
 traefik/traefik	master	16	16	16	0	0	0	0	0	0	SECURITY.md	https://github.com/traefik/traefik/security/advisories	0
 go-gitea/gitea	main	18	18	18	0	0	0	0	0	0	SECURITY.md	https://github.com/go-gitea/gitea/security/advisories/new	0
-vercel/next.js	canary	29	28	29	5	5	0	1	1	3	SIN_POLITICA	-	1
+vercel/next.js	canary	29	28	29	1	1	0	1	0	0	SIN_POLITICA	-	1
 supabase/supabase	master	60	60	60	0	0	0	0	0	0	SIN_POLITICA	-	0
 strapi/strapi	develop	31	31	31	5	5	0	0	0	5	SECURITY.md	https://github.com/strapi/strapi/security/advisories/new	1
 directus/directus	main	18	17	18	0	0	0	0	0	0	SIN_POLITICA	-	0

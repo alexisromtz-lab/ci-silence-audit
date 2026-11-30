@@ -1,8 +1,8 @@
 {
-  "explotables": 32,
-  "generado_utc": "2026-11-30T15:44:58Z",
+  "explotables": 33,
+  "generado_utc": "2026-11-30T15:51:54Z",
   "instrumento": {
-    "commit": "2778277",
+    "commit": "e8965b1",
     "modo": "seguridad-ci",
     "nombre": "ci-silence-audit",
     "version": "0.1.3"
@@ -19,7 +19,7 @@
   "por_regla": {
     "MUTABLE_ACTION_REF": 26,
     "PWN_REQUEST_CHECKOUT": 0,
-    "SILENT_SECURITY_GATE": 3,
+    "SILENT_SECURITY_GATE": 4,
     "WORKFLOW_RUN_ESCALATION": 3
   },
   "rama_default": "main",
@@ -282,6 +282,18 @@
       "regla": "MUTABLE_ACTION_REF",
       "severidad": "ALTA",
       "uso": "grafana/shared-workflows/actions/login-to-gar@main",
+      "workflow": ".github/workflows/pr-build-grafana.yml"
+    },
+    {
+      "detalle": "`continue-on-error: true` sobre una guarda: el paso puede fallar y el workflow queda verde",
+      "estado": "active",
+      "explotable": true,
+      "linea": 201,
+      "paso": "Run Meticulous tests",
+      "privilegiado": true,
+      "regla": "SILENT_SECURITY_GATE",
+      "severidad": "MEDIA",
+      "uso": "alwaysmeticulous/report-diffs-action/upload-container@739cb7bd62805f98f3c8749f8149ba4ecd86725d",
       "workflow": ".github/workflows/pr-build-grafana.yml"
     },
     {

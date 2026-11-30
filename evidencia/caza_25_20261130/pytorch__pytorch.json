@@ -1,8 +1,8 @@
 {
   "explotables": 39,
-  "generado_utc": "2026-11-30T15:49:13Z",
+  "generado_utc": "2026-11-30T15:52:15Z",
   "instrumento": {
-    "commit": "2778277",
+    "commit": "e8965b1",
     "modo": "seguridad-ci",
     "nombre": "ci-silence-audit",
     "version": "0.1.3"
