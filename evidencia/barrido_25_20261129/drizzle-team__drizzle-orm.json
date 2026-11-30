@@ -1,0 +1,121 @@
+{
+  "apagados_por_causa": {
+    "APAGADO_A_MANO": 0,
+    "APAGADO_POR_INACTIVIDAD": 0
+  },
+  "fuera_de_la_ref": [
+    ".github/workflows/cache-seed.yaml",
+    ".github/workflows/drizzle-pulse-ci.yml",
+    ".github/workflows/drizzle-pulse-preview.yml",
+    ".github/workflows/minipg-ci.yml",
+    ".github/workflows/minipg-preview.yml",
+    ".github/workflows/postgres-ci.yml",
+    ".github/workflows/postgres-preview.yml"
+  ],
+  "generado_utc": "2026-11-30T02:08:59Z",
+  "instrumento": {
+    "commit": "1d3a5a6",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.1"
+  },
+  "no_medidos": 0,
+  "particion": {
+    "ACTIVO": 6,
+    "APAGADO": 0,
+    "SIN_REGISTRO": 0
+  },
+  "rama_default": "main",
+  "rc": 1,
+  "ref": "main",
+  "silenciosos": 2,
+  "sujeto": "drizzle-team/drizzle-orm",
+  "universo": {
+    "arbol": 6,
+    "registro": 13
+  },
+  "veredicto": "SOLO_MANUAL",
+  "workflows": [
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push",
+        "schedule"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/codeql.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/drizzle-pulse-publish.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/postgres-publish.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/release-feature-branch.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/release-latest.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/router.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    }
+  ]
+}

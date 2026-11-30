@@ -1,0 +1,142 @@
+{
+  "apagados_por_causa": {
+    "APAGADO_A_MANO": 0,
+    "APAGADO_POR_INACTIVIDAD": 0
+  },
+  "fuera_de_la_ref": [],
+  "generado_utc": "2026-11-30T02:07:18Z",
+  "instrumento": {
+    "commit": "1d3a5a6",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.1"
+  },
+  "no_medidos": 0,
+  "particion": {
+    "ACTIVO": 8,
+    "APAGADO": 0,
+    "SIN_REGISTRO": 0
+  },
+  "rama_default": "main",
+  "rc": 0,
+  "ref": "main",
+  "silenciosos": 0,
+  "sujeto": "psf/requests",
+  "universo": {
+    "arbol": 8,
+    "registro": 8
+  },
+  "veredicto": "SANO",
+  "workflows": [
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issues"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/close-issues.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push",
+        "schedule"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/codeql-analysis.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/lint.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/lock-issues.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/run-tests.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/typecheck.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/zizmor.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    }
+  ]
+}

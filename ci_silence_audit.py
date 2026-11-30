@@ -59,6 +59,7 @@ from __future__ import annotations
 import argparse
 import base64
 import fnmatch
+import http.client
 import json
 import os
 import re
@@ -445,7 +446,7 @@ def _api(ruta, token=None, aceptar_404=False):
     peticion = urllib.request.Request(API + ruta, headers=cabeceras)
     try:
         with urllib.request.urlopen(peticion, timeout=30) as respuesta:
-            return json.loads(respuesta.read().decode("utf-8"))
+            crudo = respuesta.read().decode("utf-8")
     except urllib.error.HTTPError as error:
         if aceptar_404 and error.code == 404:
             return None
@@ -454,6 +455,14 @@ def _api(ruta, token=None, aceptar_404=False):
         raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
     except urllib.error.URLError as error:
         raise ErrorDeLectura("sin red hacia %s: %s" % (API, error.reason))
+    except (OSError, http.client.HTTPException) as error:
+        # Un corte a media respuesta no es un veredicto: es una falta de medicion,
+        # y una falta nunca se lee como cero.
+        raise ErrorDeLectura("conexion interrumpida hacia %s: %r" % (API, error))
+    try:
+        return json.loads(crudo)
+    except ValueError as error:
+        raise ErrorDeLectura("respuesta ilegible de %s: %s" % (ruta, error))
 
 
 def _decodificar(bloque) -> str:

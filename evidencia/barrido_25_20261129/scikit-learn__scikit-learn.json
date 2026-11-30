@@ -1,0 +1,372 @@
+{
+  "apagados_por_causa": {
+    "APAGADO_A_MANO": 0,
+    "APAGADO_POR_INACTIVIDAD": 0
+  },
+  "fuera_de_la_ref": [
+    ".github/workflows/blis-macos-arm64-reproducer.yml",
+    ".github/workflows/typos.yml"
+  ],
+  "generado_utc": "2026-11-30T02:08:01Z",
+  "instrumento": {
+    "commit": "1d3a5a6",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.1"
+  },
+  "no_medidos": 0,
+  "particion": {
+    "ACTIVO": 25,
+    "APAGADO": 0,
+    "SIN_REGISTRO": 0
+  },
+  "rama_default": "main",
+  "rc": 1,
+  "ref": "main",
+  "silenciosos": 1,
+  "sujeto": "scikit-learn/scikit-learn",
+  "universo": {
+    "arbol": 25,
+    "registro": 27
+  },
+  "veredicto": "SOLO_MANUAL",
+  "workflows": [
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "status"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/artifact-redirector.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/autoclose-comment.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/autoclose-schedule.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "workflow_run"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/bot-lint-comment.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-changelog.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-sdist.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push",
+        "schedule"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/codeql.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/contributor-type-labeler.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/cuda-ci.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/cuda-label-remover.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/emscripten.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issues"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/label-blank-issue.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/labeler-module.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/labeler-title-regex.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/lint.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issues"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/needs-decision.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issues"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/not-ready-for-pr-warning.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pr-size-labeler.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish_pypi.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pull-request-opened-or-edited.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/unit-tests.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/update-lock-files.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/update_tracking_issue.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/verify-actions-lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/wheels.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    }
+  ]
+}

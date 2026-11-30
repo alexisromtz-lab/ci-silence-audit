@@ -1,6 +1,7 @@
 """Pruebas del instrumento. Cubren las fronteras que deciden un veredicto."""
 
 import json
+import http.client
 import os
 import pathlib
 import sys
@@ -290,6 +291,42 @@ class Replay(unittest.TestCase):
     def test_directorio_inexistente(self):
         with self.assertRaises(csa.ErrorDeLectura):
             csa.auditar_disco(str(self.raiz / "no-existe"), str(self.registro))
+
+
+class RedRota(unittest.TestCase):
+    """Un corte de red es falta de medicion, nunca un veredicto ni una excepcion suelta."""
+
+    def test_corte_a_media_respuesta_es_no_medido(self):
+        original = csa.urllib.request.urlopen
+
+        def rompe(*args, **kwargs):
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
+
+        csa.urllib.request.urlopen = rompe
+        try:
+            with self.assertRaises(csa.ErrorDeLectura):
+                csa._api("/repos/a/b", "token")
+        finally:
+            csa.urllib.request.urlopen = original
+
+    def test_respuesta_ilegible_es_no_medido(self):
+        class Respuesta:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                return b"<html>502 Bad Gateway</html>"
+
+        original = csa.urllib.request.urlopen
+        csa.urllib.request.urlopen = lambda *a, **k: Respuesta()
+        try:
+            with self.assertRaises(csa.ErrorDeLectura):
+                csa._api("/repos/a/b", "token")
+        finally:
+            csa.urllib.request.urlopen = original
 
 
 class Barrido(unittest.TestCase):

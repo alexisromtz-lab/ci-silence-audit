@@ -31,9 +31,10 @@ def _ahora():
 def auditar(repositorio, token, commit):
     try:
         recibo = csa.auditar_vivo(repositorio, None, token)
-    except csa.ErrorDeLectura as error:
+    except Exception as error:  # noqa: BLE001 - un sujeto caido no puede borrar su fila
         recibo = {"sujeto": repositorio, "veredicto": "NO_MEDIDO",
-                  "rc": csa.RC_NO_MEDIDO, "error": str(error)}
+                  "rc": csa.RC_NO_MEDIDO,
+                  "error": "%s: %s" % (type(error).__name__, error)}
     recibo["instrumento"] = {"nombre": "ci-silence-audit",
                              "version": csa.__version__, "commit": commit}
     recibo["generado_utc"] = _ahora()

@@ -1,0 +1,277 @@
+{
+  "apagados_por_causa": {
+    "APAGADO_A_MANO": 0,
+    "APAGADO_POR_INACTIVIDAD": 0
+  },
+  "fuera_de_la_ref": [
+    ".github/workflows/playwright 2.yml",
+    ".github/workflows/playwright 3.yml",
+    ".github/workflows/selenium.yml"
+  ],
+  "generado_utc": "2026-11-30T02:07:43Z",
+  "instrumento": {
+    "commit": "1d3a5a6",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.1"
+  },
+  "no_medidos": 0,
+  "particion": {
+    "ACTIVO": 18,
+    "APAGADO": 0,
+    "SIN_REGISTRO": 0
+  },
+  "rama_default": "main",
+  "rc": 1,
+  "ref": "main",
+  "silenciosos": 1,
+  "sujeto": "django/django",
+  "universo": {
+    "arbol": 18,
+    "registro": 21
+  },
+  "veredicto": "SOLO_MANUAL",
+  "workflows": [
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/benchmark.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-migrations.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check_commit_messages.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check_pr_limit.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target",
+        "schedule"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check_pr_quality.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "workflow_run"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/coverage_comment.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/coverage_tests.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/docs.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/docs_win.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request_target"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/labels.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/linters.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/playwright.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/postgis.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/python_matrix.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/schedule_tests.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/schedules.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/screenshots.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/tests.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    }
+  ]
+}
