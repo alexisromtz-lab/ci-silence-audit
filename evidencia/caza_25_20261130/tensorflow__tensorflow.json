@@ -1,0 +1,36 @@
+{
+  "explotables": 0,
+  "generado_utc": "2026-11-30T15:50:28Z",
+  "instrumento": {
+    "commit": "e8965b1",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.3"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [],
+    "correos": [],
+    "encontrada": true,
+    "privado": false,
+    "ruta": "SECURITY.md"
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "master",
+  "rc": 0,
+  "ref": "master",
+  "sujeto": "tensorflow/tensorflow",
+  "universo": {
+    "activos": 14,
+    "arbol": 18,
+    "registro": 23
+  },
+  "vectores": [],
+  "workflows": 18
+}

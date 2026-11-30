@@ -1,0 +1,38 @@
+{
+  "explotables": 0,
+  "generado_utc": "2026-11-30T15:51:54Z",
+  "instrumento": {
+    "commit": "e8965b1",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.3"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [],
+    "correos": [
+      "disclosure@openai.com."
+    ],
+    "encontrada": true,
+    "privado": true,
+    "ruta": "SECURITY.md"
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "main",
+  "rc": 0,
+  "ref": "main",
+  "sujeto": "openai/openai-python",
+  "universo": {
+    "activos": 6,
+    "arbol": 6,
+    "registro": 12
+  },
+  "vectores": [],
+  "workflows": 6
+}

@@ -25,12 +25,13 @@ Este programa concilia dos fuentes y publica la diferencia:
 
 ```bash
 # sin instalar nada
-uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit@v0.1.2 ci-silence-audit owner/repo
+uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit@v0.1.3 ci-silence-audit owner/repo
 
 # o desde un clon
 python3 ci_silence_audit.py owner/repo
 python3 ci_silence_audit.py owner/repo --json > recibo.json
 python3 ci_silence_audit.py owner/repo --sin-ramas   # no resuelve filtros: publica RAMA_NO_VERIFICADA
+python3 ci_silence_audit.py owner/repo --seguridad-ci # vectores de CI/CD, no silencio
 python3 ci_silence_audit.py --arbol-dir . --registro registro.json --ramas ramas.json
 ```
 
@@ -126,6 +127,53 @@ La tabla completa de los 31 sujetos, ordenada por severidad y contrastada celda 
 recibos, está publicada en
 [`PUBLICACION_TECNICA.md`](evidencia/barrido_31_20261129_v012/PUBLICACION_TECNICA.md).
 
+## Modo seguridad: vectores de CI/CD
+
+```bash
+python3 ci_silence_audit.py owner/repo --seguridad-ci            # texto
+python3 ci_silence_audit.py owner/repo --seguridad-ci --json     # recibo
+python3 ci_silence_audit.py owner/repo --seguridad-ci --maximo 200
+```
+
+Cuatro reglas, cada una con su vocabulario cerrado y **medida contra repositorios reales antes de
+publicarla**. El modo es de sólo lectura: lee el registro de Actions y el contenido de los workflows
+por la API; no clona, no escribe y no ejecuta.
+
+| regla | qué afirma | severidad |
+|---|---|---|
+| `PWN_REQUEST_CHECKOUT` | `pull_request_target` **y** checkout de `github.event.pull_request.head.*`: código del fork con el token de escritura de la base | CRÍTICA |
+| `WORKFLOW_RUN_ESCALATION` | disparado por `workflow_run` **y** descarga el artefacto del run que lo disparó **y** ejecuta un `run:`: un artefacto escrito por un PR entra a un workflow con secretos | CRÍTICA |
+| `MUTABLE_ACTION_REF` | una acción de **otro** repositorio anclada a una rama (`@main`, `@master`) en un workflow con `permissions: write` o `secrets.` | ALTA |
+| `SILENT_SECURITY_GATE` | `continue-on-error: true` o `|| true` sobre un paso cuyo **nombre** declara una verificación | MEDIA |
+
+`explotable` no es una opinión: es `true` sólo si el registro de Actions dice `active`. Un vector en
+un workflow apagado sale `explotable: false` (latente) y nunca se suma como si corriera.
+
+### Y el falso positivo que costó cuatro correcciones
+
+La primera corrida de 25 repositorios encontró cuatro clases de vector que el instrumento inventaba.
+Las cuatro están cerradas con test de regresión, porque una auditoría privada se paga con la
+credibilidad de quien la firma:
+
+1. **Subcadena no es token** — `mlinter-findings` contiene `lint`.
+2. **Una etiqueta con prefijo no es una rama** — `get-vault-secrets/v2.0.0` es una versión.
+3. **La ruta no es el propósito** — el `|| true` de `kill -9 ...` y el token `test` que aporta
+   `pytorch/test-infra/...` no convierten una limpieza o un SSH en una guarda.
+4. **Una acción compuesta del mismo commit no es de terceros** — `pytorch/pytorch/.github/actions/x@main`
+   es exactamente tan confiable como el workflow que la llama. Marcarla inflaba el recibo de pytorch
+   en 47 vectores.
+
+Efecto medido de las cuatro correcciones: `pytorch` 105 → 39 vectores, `grafana` 33 → 32,
+`next.js` 4 → 1.
+
+### Lo que este modo no mide
+
+El alcance se declara antes de venderlo: reconoce **herramientas nombradas** (`pytest`, `eslint`,
+`semgrep`, `trivy`, `gitleaks`, `golangci`, `sonarqube`, `gofmt`, `mypy`, `codeql`…), no la palabra
+genérica `check`; no juzga acciones compuestas del propio repositorio; no inspecciona el contenido de
+las acciones de terceros, sólo cómo se anclan; y no mira todavía `permissions:` ausente ni `secrets`
+heredados a reutilizables. Un paso llamado `Run checks` no es un cero: es `NO_MEDIDO`.
+
 ## Las cuatro reglas que lo hacen honesto
 
 1. **Sin contenido no hay verde.** Un workflow activo cuyo `on:` no se pudo leer sale
@@ -144,7 +192,7 @@ recibos, está publicada en
 ## En CI
 
 ```yaml
-- uses: alexisromtz-lab/ci-silence-audit@v0.1.2
+- uses: alexisromtz-lab/ci-silence-audit@v0.1.3
   with:
     repository: ${{ github.repository }}
 ```

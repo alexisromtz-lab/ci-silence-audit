@@ -83,7 +83,7 @@ import time
 import urllib.error
 import urllib.request
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 API = "https://api.github.com"
 
@@ -801,6 +801,475 @@ def publicar(resultado: dict, como_json=False) -> None:
 
 
 # --------------------------------------------------------------------------
+# Auditoria de seguridad de CI/CD (`--seguridad-ci`)
+# --------------------------------------------------------------------------
+#
+# No mide el mismo objeto que el silencio. El silencio pregunta si una guarda
+# puede votar; esto pregunta si un workflow privilegiado ejecuta contenido que
+# escribio un tercero. Una regla solo dispara si se cumplen *todas* sus
+# condiciones: un falso positivo en un reporte privado se paga con la
+# credibilidad del instrumento, y un vector marcado en un workflow apagado se
+# publica latente, nunca explotable.
+
+V_CHECKOUT_PR = "PWN_REQUEST_CHECKOUT"
+V_WORKFLOW_RUN = "WORKFLOW_RUN_ESCALATION"
+V_REF_MUTABLE = "MUTABLE_ACTION_REF"
+V_GUARDA_SILENCIADA = "SILENT_SECURITY_GATE"
+VECTORES = (V_CHECKOUT_PR, V_WORKFLOW_RUN, V_REF_MUTABLE, V_GUARDA_SILENCIADA)
+SEVERIDAD = {V_CHECKOUT_PR: "CRITICA", V_WORKFLOW_RUN: "CRITICA",
+             V_REF_MUTABLE: "ALTA", V_GUARDA_SILENCIADA: "MEDIA"}
+
+# Nombres de paso que declaran una guarda. Cerrado a proposito: `check` queda
+# fuera porque `actions/checkout` lo contiene y marcaria cada paso de clonado,
+# y porque `Check conclusion of required job` decide si otro paso corre, no
+# verifica nada.
+# La guarda vive en el nombre o en el `uses`, nunca en el cuerpo: medido en
+# grafana/grafana, `cat /tmp/release-verify-deb.log || true` y `kill -9 ... || true`
+# se marcaban porque la ruta del registro dice `verify`. Un `|| true` de limpieza
+# no descarta una guarda: descarta un error de limpieza.
+GUARDAS = frozenset((
+    "test", "tests", "pytest", "unittest", "lint", "eslint", "stylelint",
+    "pylint", "ruff", "flake8", "mypy", "pyright", "typecheck", "sast",
+    "codeql", "trivy", "gitleaks", "semgrep", "bandit", "scan", "scanner",
+    "audit", "vuln", "vulns", "security", "snyk", "verify", "verificar",
+    "gofmt", "gofumpt", "goimports", "golangci", "vet", "prettier", "sonar",
+    "sonarqube",
+))
+
+SHA40 = re.compile(r"^[0-9a-fA-F]{40}$")
+# `v3.0.0`, `vale-action/v2` y `get-vault-secrets/v2.0.0`: etiquetas de version,
+# que es como se ancla una accion de terceros cuando no se ancla a un SHA.
+VERSION = re.compile(r"^(?:[A-Za-z0-9._-]+/)?v?\d+(\.\d+)*(?:[-+][A-Za-z0-9.-]+)?$")
+USO_REPOSITORIO = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)/([A-Za-z0-9_.-]+)(/[^@\s]+)?@(.+)$")
+
+_RE_BLOQUE = re.compile(r":[ \t]*[|>][+-]?\d*[ \t]*$")
+_RE_USO = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.MULTILINE)
+_RE_NOMBRE = re.compile(r"^\s*-?\s*name:\s*(.+)$", re.MULTILINE)
+_RE_RUN = re.compile(r"^\s*-?\s*run:", re.MULTILINE)
+_RE_REF = re.compile(r"^\s*ref:\s*(.+)$", re.MULTILINE)
+_RE_REF_EN_LINEA = re.compile(r"[{,]\s*ref:\s*([^,}]+)")
+_RE_CONTINUE = re.compile(r"^\s*-?\s*continue-on-error:\s*['\"]?true['\"]?\s*$",
+                          re.MULTILINE | re.IGNORECASE)
+_RE_O_TRUE = re.compile(r"\|\|\s*true\b")
+_RE_ESCRITURA = re.compile(r":\s*write\s*$")
+
+
+def _lineas_de_yaml(texto):
+    """`(numero, sangria, contenido)` sin comentarios ni cuerpo de escalares de bloque.
+
+    Un cuerpo `|` puede contener `uses:` o `continue-on-error:` dentro de un
+    script: leidos como estructura inventarian un paso que no existe.
+    """
+    salida, sangria_bloque = [], None
+    for numero, cruda in enumerate(texto.splitlines(), 1):
+        linea = cruda.rstrip()
+        if not linea.strip():
+            continue
+        sangria = _indentacion(linea)
+        if sangria_bloque is not None:
+            if sangria > sangria_bloque:
+                continue
+            sangria_bloque = None
+        contenido = linea.strip()
+        if contenido.startswith("#"):
+            continue
+        marca = contenido.find(" #")
+        if marca > 0:
+            contenido = contenido[:marca].rstrip()
+        if _RE_BLOQUE.search(contenido):
+            # El cuerpo empieza en la linea siguiente: se salta hasta desangrar.
+            sangria_bloque = sangria
+        salida.append((numero, sangria, contenido))
+    return salida
+
+
+def _paso(crudo: str, linea: int) -> dict:
+    uso = _RE_USO.search(crudo)
+    nombre = _RE_NOMBRE.search(crudo)
+    ref = _RE_REF.search(crudo)
+    if ref is None:
+        en_linea = _RE_REF_EN_LINEA.search(crudo)
+        ref = en_linea
+    return {
+        "linea": linea,
+        "uso": _limpia(uso.group(1)) if uso else None,
+        "nombre": _limpia(nombre.group(1)) if nombre else None,
+        "ref": _limpia(ref.group(1)) if ref else None,
+        "tiene_run": bool(_RE_RUN.search(crudo)),
+        "continue_on_error": bool(_RE_CONTINUE.search(crudo)),
+        "crudo": crudo,
+    }
+
+
+def pasos_del_workflow(texto: str) -> list:
+    """Pasos de `jobs.*.steps`, con la linea donde empiezan y su texto crudo.
+
+    La estructura se lee por indentacion (un `steps:` cuyo primer hijo con
+    guion fija la columna de los hermanos); el contenido se corta del texto
+    original, para que un `run: |` conserve su cuerpo.
+    """
+    crudas = texto.splitlines()
+    lineas = _lineas_de_yaml(texto)
+    pasos = []
+    for indice, (_, sangria, contenido) in enumerate(lineas):
+        if contenido != "steps:":
+            continue
+        bloque, fin_bloque = [], len(crudas)
+        for numero, sangria_hija, hija in lineas[indice + 1:]:
+            if sangria_hija <= sangria:
+                # El bloque termina aqui, pero el ultimo paso puede tener un
+                # `run: |` cuyo cuerpo el tokenizador no devuelve: el corte se
+                # toma del texto original, no de la ultima linea de estructura.
+                fin_bloque = numero - 1
+                break
+            bloque.append((numero, sangria_hija, hija))
+        guiones = [sangria_hija for _, sangria_hija, hija in bloque if hija.startswith("-")]
+        if not guiones:
+            continue
+        base = min(guiones)
+        inicio = None
+        for numero, sangria_hija, hija in bloque:
+            if sangria_hija == base and hija.startswith("-"):
+                if inicio is not None:
+                    pasos.append(_paso("\n".join(crudas[inicio - 1:numero - 1]), inicio))
+                inicio = numero
+        if inicio is not None:
+            pasos.append(_paso("\n".join(crudas[inicio - 1:fin_bloque]), inicio))
+    return pasos
+
+
+def permisos_de_escritura(texto: str) -> bool:
+    """True si algun ambito declara `write` (o `permissions: write-all`).
+
+    Ausencia de bloque no es escritura: el default de GitHub es lectura, asi
+    que un `@main` sin permisos ni secretos no dispara la regla.
+    """
+    lineas = _lineas_de_yaml(texto)
+    for indice, (_, sangria, contenido) in enumerate(lineas):
+        if not contenido.startswith("permissions:"):
+            continue
+        resto = _limpia(contenido.split(":", 1)[1])
+        if resto:
+            return resto.lower() == "write-all" or ": write" in resto.lower()
+        for _, sangria_hija, hija in lineas[indice + 1:]:
+            if sangria_hija <= sangria:
+                break
+            if _RE_ESCRITURA.search(hija):
+                return True
+    return False
+
+
+# Verbos de arranque que no verifican nada por si mismos: `go test`, `npm run
+# lint`. El segundo token decide y se compara entero, para que una ruta como
+# `/tmp/release-verify-deb.log` no se lea como la guarda `verify`.
+LANZADORES = frozenset((
+    "go", "npm", "yarn", "pnpm", "bun", "uv", "poetry", "pdm", "hatch", "tox",
+    "cargo", "make", "npx", "gradle", "gradlew", "mvn", "mvnw", "python",
+    "python3", "node", "deno", "run",
+))
+
+# Primer token de un nombre de paso que limpia, espera o mira: no es una
+# guarda aunque su nombre mencione una, y su `|| true` es tolerancia de
+# limpieza.
+AYUDANTES = frozenset((
+    "cleanup", "clean", "collect", "wait", "start", "stop", "kill", "remove",
+    "delete", "upload", "download", "log", "logs", "comment", "notify",
+    "retry", "cache", "restore", "save", "print", "echo", "show", "list",
+    "dump", "checkout", "install", "setup", "fetch", "resolve", "send",
+))
+
+# Un paso que mueve artefactos no es una guarda aunque su nombre diga `test`:
+# medido en pytorch/pytorch, `Configure AWS credentials for in-run test-result
+# upload` salia como guarda silenciada y lo que se pierde al fallar es un
+# registro, no una verificacion.
+CONTEXTO_DE_ARTEFACTO = frozenset((
+    "upload", "uploads", "download", "downloads", "report", "reports",
+    "artifact", "artifacts", "cache", "dashboard", "preview", "result",
+    "results", "snapshot", "snapshots", "log", "logs", "comment", "issue",
+))
+
+_RE_TRAMO = re.compile(r"&&|\|\||;|\|")
+_RE_ENVOLTORIO = frozenset((
+    "sudo", "env", "if", "!", "then", "time", "command", "-", "run:", "run",
+    "bash:", "sh:", "shell:",
+))
+
+
+def _guarda(valor: str) -> bool:
+    """True si algun token entero del nombre nombra una guarda.
+
+    Por subcadena no sirve: `mlinter-findings` contiene `lint` y marcaria la
+    descarga de un artefacto como si fuera un test silenciado.
+    """
+    trozos = [t for t in re.split(r"[^a-z0-9]+", (valor or "").lower()) if t]
+    if not trozos or trozos[0] in AYUDANTES:
+        return False
+    # Un paso que decide si otro corre es una condicion, no una guarda: su
+    # salida se consume en un `if:` y la ausencia de salida cierra la puerta,
+    # no la abre. Medido en grafana/grafana issue-opened.yml.
+    if trozos[0] == "check" and len(trozos) > 1 and trozos[1] in ("if", "whether"):
+        return False
+    if set(trozos) & CONTEXTO_DE_ARTEFACTO:
+        return False
+    return bool(set(trozos) & GUARDAS)
+
+
+def _verbo_de_guarda(orden: str) -> bool:
+    """True si algun tramo de la orden arranca con una guarda.
+
+    Un `|| true` solo descarta una verificacion si cuelga de la orden que
+    verifica. Mirar el texto entero marcaba `kill -9 ... || true` porque la
+    ruta del pid dice `release-verify-deb`.
+    """
+    for tramo in _RE_TRAMO.split(orden):
+        palabras = [p for p in tramo.replace("\"", " ").replace("'", " ").split()
+                    if p not in ("(", ")")]
+        while palabras and palabras[0] in _RE_ENVOLTORIO:
+            palabras.pop(0)
+        if not palabras:
+            continue
+        verbo = palabras[0].rsplit("/", 1)[-1].lower()
+        if verbo in GUARDAS:
+            return True
+        if verbo in LANZADORES and len(palabras) > 1:
+            if palabras[1].lower().rstrip(":") in GUARDAS:
+                return True
+    return False
+
+
+def _linea_silenciada(crudo: str):
+    """Linea (relativa al paso) del primer `|| true` que cuelga de una guarda."""
+    for indice, linea in enumerate((crudo or "").splitlines()):
+        encontrado = _RE_O_TRUE.search(linea)
+        if encontrado and _verbo_de_guarda(linea[:encontrado.start()]):
+            return indice
+    return None
+
+
+def _regla_ref_mutable(uso: str, repositorio=None) -> bool:
+    """`@main`, `@master` o cualquier ref que no sea SHA ni version.
+
+    `docker://`, rutas locales y reutilizables del propio repo no se juzgan:
+    no son acciones de terceros ancladas a una rama. Medido en
+    pytorch/pytorch: `pytorch/pytorch/.github/actions/checkout-pytorch@main`
+    es una accion compuesta del mismo commit que la llama — mas confiable que
+    el workflow, no menos —, y marcarla inflaba el recibo en 47 vectores.
+    """
+    if not uso or uso.startswith(("docker://", "./", ".github/", "../")):
+        return False
+    if repositorio and uso.lower().startswith(repositorio.lower() + "/"):
+        return False
+    partes = USO_REPOSITORIO.match(uso)
+    if not partes:
+        return False
+    referencia = partes.group(4).strip()
+    if SHA40.match(referencia) or VERSION.match(referencia):
+        return False
+    return True
+
+
+def auditar_seguridad(contenidos: dict, estados=None, repositorio=None) -> dict:
+    """Vectores por workflow. `estados` es `{ruta: state}` del registro.
+
+    Un vector en un workflow `active` es explotable; en uno apagado es latente
+    (no corre hoy, y volveria a correr si alguien lo enciende). `estados=None`
+    significa que no se consulto el registro: el vector se publica con
+    `explotable: None`, que no es verdadero ni falso.
+    """
+    vectores = []
+    for ruta in sorted(contenidos):
+        texto = contenidos[ruta]
+        estado = None if estados is None else estados.get(ruta)
+        explotable = None if estado is None else (estado == "active")
+        disparadores = leer_disparadores(texto)
+        pasos = pasos_del_workflow(texto)
+        privilegiado = permisos_de_escritura(texto) or "secrets." in texto
+
+        def añade(regla, paso, detalle, linea=None):
+            vectores.append({
+                "regla": regla,
+                "severidad": SEVERIDAD[regla],
+                "workflow": ruta,
+                "linea": paso["linea"] if linea is None else linea,
+                "estado": estado or "DESCONOCIDO",
+                "paso": paso["nombre"] or paso["uso"] or "",
+                "uso": paso["uso"],
+                "explotable": explotable,
+                "privilegiado": privilegiado,
+                "detalle": detalle,
+            })
+
+        if "pull_request_target" in disparadores:
+            for paso in pasos:
+                ref = paso["ref"] or ""
+                if ((paso["uso"] or "").startswith("actions/checkout")
+                        and "pull_request.head" in ref):
+                    añade(V_CHECKOUT_PR, paso,
+                          "checkout de %s bajo pull_request_target (codigo del PR "
+                          "con el token y los secretos de la base)" % ref)
+
+        if "workflow_run" in disparadores:
+            descarga = [paso for paso in pasos
+                        if "download-artifact" in (paso["uso"] or "")
+                        or (paso["tiene_run"] and "gh run download" in paso["crudo"])]
+            if descarga and any(paso["tiene_run"] for paso in pasos):
+                añade(V_WORKFLOW_RUN, descarga[0],
+                      "workflow_run privilegiado que consume artefactos del run "
+                      "disparador y ejecuta scripts: el artefacto lo escribe un PR")
+
+        for paso in pasos:
+            if privilegiado and _regla_ref_mutable(paso["uso"] or "", repositorio):
+                añade(V_REF_MUTABLE, paso,
+                      "accion de terceros anclada a `%s` en un workflow con "
+                      "escritura o secretos" % (paso["uso"] or "").rsplit("@", 1)[-1])
+
+        for paso in pasos:
+            # El proposito lo declara el nombre. La ruta del `uses` no: medido
+            # en pytorch/pytorch, `pytorch/test-infra/.github/actions/setup-ssh`
+            # aportaba el token `test` a un paso que abre un SSH.
+            if paso["continue_on_error"] and _guarda(paso["nombre"] or paso["uso"] or ""):
+                añade(V_GUARDA_SILENCIADA, paso,
+                      "`continue-on-error: true` sobre una guarda: el paso puede "
+                      "fallar y el workflow queda verde")
+            elif _linea_silenciada(paso["crudo"]) is not None:
+                añade(V_GUARDA_SILENCIADA, paso,
+                      "`|| true` sobre una guarda: el codigo de salida se descarta",
+                      paso["linea"] + _linea_silenciada(paso["crudo"]))
+    return {
+        "vectores": vectores,
+        "por_regla": {regla: sum(1 for v in vectores if v["regla"] == regla)
+                      for regla in VECTORES},
+        "explotables": sum(1 for v in vectores if v["explotable"] is True),
+        "latencias": sum(1 for v in vectores if v["explotable"] is False),
+        "workflows": len(contenidos),
+    }
+
+
+def _registro_de_workflows(repositorio: str, token):
+    registro, total, pagina = [], None, 1
+    while True:
+        trozo = _api("/repos/%s/actions/workflows?per_page=100&page=%d"
+                     % (repositorio, pagina), token)
+        if total is None:
+            total = trozo.get("total_count")
+        lote = trozo.get("workflows") or []
+        registro.extend(lote)
+        if not lote or len(lote) < 100:
+            break
+        pagina += 1
+        if pagina > 50:
+            raise ErrorDeLectura("el registro no termina: 50 paginas sin cierre")
+    if isinstance(total, int) and total > len(registro):
+        raise ErrorDeLectura("registro truncado: total_count=%d, leidos=%d"
+                             % (total, len(registro)))
+    return registro
+
+
+def auditar_seguridad_vivo(repositorio: str, ref=None, token=None, maximo=80) -> dict:
+    if "/" not in repositorio:
+        raise ErrorDeLectura("se espera owner/repo, llego %r" % repositorio)
+    token = token if token is not None else _token()
+    info = _api("/repos/" + repositorio, token)
+    default_branch = info.get("default_branch") or "main"
+    rama = ref or default_branch
+
+    lista = _api("/repos/%s/contents/.github/workflows?ref=%s" % (repositorio, rama),
+                 token, aceptar_404=True)
+    if lista is None:
+        raise ErrorDeLectura("%s no publica .github/workflows en `%s`" % (repositorio, rama))
+    arbol = [entrada.get("path") or "" for entrada in lista
+             if entrada.get("type") == "file" and _ruta_workflow(entrada.get("path") or "")]
+
+    registro = _registro_de_workflows(repositorio, token)
+    estados = {(entrada.get("path") or ""): (entrada.get("state") or "").strip()
+               for entrada in registro}
+
+    contenidos, no_leidos = {}, []
+    for ruta in arbol[:maximo]:
+        detalle = _api("/repos/%s/contents/%s?ref=%s" % (repositorio, ruta, rama),
+                       token, aceptar_404=True)
+        if detalle and detalle.get("content"):
+            contenidos[ruta] = _decodificar(detalle)
+        else:
+            no_leidos.append(ruta)
+
+    resultado = auditar_seguridad(contenidos, estados, repositorio)
+    resultado.update({
+        "sujeto": repositorio,
+        "ref": rama,
+        "rama_default": default_branch,
+        "universo": {"arbol": len(arbol), "registro": len(registro),
+                     "activos": sum(1 for ruta in arbol if estados.get(ruta) == "active")},
+        "no_leidos": no_leidos + arbol[maximo:],
+        "politica": buscar_politica_de_seguridad(repositorio, rama, token),
+        "rc": RC_SILENCIO if resultado["vectores"] else RC_SANO,
+    })
+    return resultado
+
+
+RUTAS_DE_POLITICA = ("SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md",
+                     ".github/security.md", "SECURITY.rst")
+
+_RE_URL = re.compile(r"https?://[^\s)>\]\"']+")
+
+
+def buscar_politica_de_seguridad(repositorio: str, rama: str, token=None) -> dict:
+    """Ruta y canal de divulgacion de la politica, o `NO_MEDIDO` si no hay.
+
+    Sin canal privado no hay a quien reportar: el hallazgo no se puede entregar
+    y se publica como tal en vez de inventar un buzon.
+    """
+    token = token if token is not None else _token()
+    for ruta in RUTAS_DE_POLITICA:
+        try:
+            detalle = _api("/repos/%s/contents/%s?ref=%s" % (repositorio, ruta, rama),
+                           token, aceptar_404=True)
+        except ErrorDeLectura:
+            # Un corte de red en la politica no borra los vectores ya leidos:
+            # se publica NO_MEDIDO en vez de «no tiene politica».
+            return {"ruta": None, "encontrada": None, "canales": [], "correos": [],
+                    "privado": None}
+        if not detalle or not detalle.get("content"):
+            continue
+        texto = _decodificar(detalle)
+        canales = []
+        for url in _RE_URL.findall(texto):
+            if any(clave in url for clave in ("hackerone", "bugcrowd", "yeswehack",
+                                              "security/advisories", "responsibledisclosure",
+                                              "intigriti", "huntr", "openbugbounty")):
+                canales.append(url)
+        correos = re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", texto)
+        return {"ruta": ruta, "encontrada": True,
+                "canales": canales[:5], "correos": sorted(set(correos))[:5],
+                "privado": bool(canales or correos)}
+    return {"ruta": None, "encontrada": False, "canales": [], "correos": [],
+            "privado": False}
+
+
+def publicar_seguridad(resultado: dict, como_json=False) -> None:
+    if como_json:
+        print(json.dumps(resultado, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    universo = resultado["universo"]
+    print("SUJETO: %s @ %s" % (resultado.get("sujeto"), resultado.get("ref")))
+    print("UNIVERSO: %d workflows en el arbol · %d activos · %d en el registro · "
+          "%d leidos" % (universo["arbol"], universo["activos"], universo["registro"],
+                         resultado["workflows"]))
+    politica = resultado.get("politica") or {}
+    print("POLITICA: %s" % (politica.get("ruta") if politica.get("encontrada")
+                            else "NO_MEDIDO (sin SECURITY.md en la ref)"))
+    for vector in resultado["vectores"]:
+        print("  %-24s %-8s %-48s linea %-4d %s"
+              % (vector["regla"], vector["severidad"], vector["workflow"],
+                 vector["linea"],
+                 "EXPLOTABLE" if vector["explotable"] else
+                 ("LATENTE" if vector["explotable"] is False else "SIN_REGISTRO")))
+        print("      %s" % vector["detalle"])
+    print("VECTORES: %d · explotables=%d · latentes=%d"
+          % (len(resultado["vectores"]), resultado["explotables"], resultado["latencias"]))
+
+
+# --------------------------------------------------------------------------
 # Canarios
 # --------------------------------------------------------------------------
 
@@ -936,6 +1405,11 @@ def main(argv=None) -> int:
                              "que no cubre el tronco queda NO_MEDIDO")
     parser.add_argument("--sin-ramas", action="store_true",
                         help="no consultar la lista de ramas: publica RAMA_NO_VERIFICADA")
+    parser.add_argument("--seguridad-ci", action="store_true",
+                        help="audita vectores de seguridad en los workflows "
+                             "(pull_request_target, workflow_run, @main, guardas silenciadas)")
+    parser.add_argument("--maximo", type=int, default=80,
+                        help="workflows leidos por sujeto en --seguridad-ci")
     parser.add_argument("--json", action="store_true", help="recibo completo en JSON")
     parser.add_argument("--token", default=None, help="token de GitHub (o GITHUB_TOKEN/GH_TOKEN)")
     parser.add_argument("--self-test", action="store_true", help="canarios del lector")
@@ -944,6 +1418,43 @@ def main(argv=None) -> int:
 
     if args.self_test:
         return self_test()
+
+    if args.seguridad_ci:
+        try:
+            if args.arbol_dir:
+                import pathlib
+                base = pathlib.Path(args.arbol_dir) / ".github" / "workflows"
+                contenidos = {}
+                for archivo in sorted(base.iterdir()) if base.is_dir() else []:
+                    if archivo.is_file() and archivo.name.endswith(EXTENSIONES):
+                        contenidos[PREFIJO + archivo.name] = archivo.read_text(
+                            encoding="utf-8", errors="replace")
+                resultado = auditar_seguridad(contenidos)
+                resultado.update({"sujeto": str(args.arbol_dir), "ref": "(disco)",
+                                  "rama_default": args.rama_default,
+                                  "universo": {"arbol": len(contenidos),
+                                               "activos": 0, "registro": 0},
+                                  "no_leidos": [],
+                                  "politica": {"ruta": None, "encontrada": None,
+                                               "canales": [], "correos": [],
+                                               "privado": None},
+                                  "rc": RC_SILENCIO if resultado["vectores"] else RC_SANO})
+            elif args.repositorio:
+                resultado = auditar_seguridad_vivo(args.repositorio, args.ref,
+                                                   args.token, maximo=args.maximo)
+            else:
+                parser.print_usage(sys.stderr)
+                print("error: --seguridad-ci espera owner/repo o --arbol-dir", file=sys.stderr)
+                return RC_NO_MEDIDO
+        except (ErrorDeLectura, OSError) as error:
+            print("NO_MEDIDO: %s" % error, file=sys.stderr)
+            if args.json:
+                print(json.dumps({"veredicto": "NO_MEDIDO", "rc": RC_NO_MEDIDO,
+                                  "seguridad": True, "error": str(error)},
+                                 ensure_ascii=False, indent=2))
+            return RC_NO_MEDIDO
+        publicar_seguridad(resultado, args.json)
+        return resultado["rc"]
 
     try:
         ramas_replay = None

@@ -1,0 +1,52 @@
+{
+  "explotables": 1,
+  "generado_utc": "2026-11-30T15:51:12Z",
+  "instrumento": {
+    "commit": "e8965b1",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.3"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [
+      "https://huntr.com/",
+      "https://github.com/mlflow/mlflow/security/advisories/new"
+    ],
+    "correos": [],
+    "encontrada": true,
+    "privado": true,
+    "ruta": "SECURITY.md"
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 1
+  },
+  "rama_default": "master",
+  "rc": 1,
+  "ref": "master",
+  "sujeto": "mlflow/mlflow",
+  "universo": {
+    "activos": 72,
+    "arbol": 72,
+    "registro": 109
+  },
+  "vectores": [
+    {
+      "detalle": "workflow_run privilegiado que consume artefactos del run disparador y ejecuta scripts: el artefacto lo escribe un PR",
+      "estado": "active",
+      "explotable": true,
+      "linea": 59,
+      "paso": "Download build artifact",
+      "privilegiado": true,
+      "regla": "WORKFLOW_RUN_ESCALATION",
+      "severidad": "CRITICA",
+      "uso": "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "workflow": ".github/workflows/preview-docs.yml"
+    }
+  ],
+  "workflows": 72
+}

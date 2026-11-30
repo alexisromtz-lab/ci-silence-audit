@@ -176,6 +176,56 @@ Reproducción: `GITHUB_TOKEN=… python3 tools/medir_cadencia.py --recibos evide
 - No mide **causalidad**: mide que la explicación benigna no se sostiene y que la correlación corre en
   la dirección contraria.
 
+## Corrida E — 25 repositorios, vectores de CI/CD (instrumento 0.1.3)
+
+Modo `--seguridad-ci`. Recibos en `evidencia/caza_25_20261130/`, uno por sujeto, con hora UTC y
+commit del instrumento. **Documento privado**: los dossiers por repositorio viven en
+`~/lanzamiento-corpus/seguridad-ci-supply-chain/` y no se envían sin pedido del dueño.
+
+- **24 de 25 medidos**, 804 workflows leídos uno por uno. `kubernetes/kubernetes` salió `NO_MEDIDO`:
+  no publica `.github/workflows` en su rama por defecto. Se declara, no se cuenta como cero.
+- **85 vectores en 9 repositorios (37,5 % de 24)**: 63 anclas movibles, 11 ejecuciones
+  privilegiadas de artefactos de otro run, 11 pasos que pueden fallar sin romper el workflow.
+- **`pull_request_target` con checkout del head del PR: 0 de 24.** El patrón más citado de la
+  literatura no aparece ni una vez en la muestra; lo que aparece es la acción de un segundo
+  repositorio anclada a `@main` dentro de workflows con secretos.
+
+| repositorio | workflows | vectores | de qué |
+|---|---:|---:|---|
+| `pytorch/pytorch` | 161 | 39 | 35 anclas a `pytorch/test-infra@main` en pasos con credenciales de AWS, SSH y push de imágenes; 4 ejecuciones privilegiadas |
+| `grafana/grafana` | 104 | 33 | 26 anclas a `grafana/shared-workflows@main`, 8 de ellas en `get-vault-secrets`; 3 ejecuciones privilegiadas |
+| `strapi/strapi` | 31 | 5 | 4 suites E2E y la compuerta de SonarQube con `continue-on-error`: el CI se ve verde y la suite no corrió |
+| `apache/airflow` | 67 | 3 | 2 suites Go silenciadas; 1 ejecución privilegiada |
+| `huggingface/transformers`, `mlflow/mlflow`, `vercel/next.js` | 60 / 72 / 29 | 1 cada uno | ejecución privilegiada de artefactos de otro run |
+| `stripe/stripe-python` y `stripe/stripe-node` | 5 / 5 | 1 cada uno | la misma acción (`stripe/openapi/actions/notify-release`) anclada a `@main`, en los dos repositorios |
+
+### Y el instrumento se volvió a corregir cuatro veces
+
+La corrida no fue limpia: la primera pasada infló `pytorch` a 105 vectores y `grafana` a 33. Cuatro
+clases de falso positivo, todas con test de regresión en `tests/test_seguridad_ci.py`:
+
+1. `pytorch/pytorch/.github/actions/checkout-pytorch@main` es una acción compuesta del **mismo**
+   commit que la llama: 47 vectores inventados.
+2. La ruta del `uses` aportaba la guarda: `pytorch/test-infra/...` daba el token `test` a un paso que
+   abre un SSH.
+3. `Configure AWS credentials for in-run test-result upload` mueve un registro, no verifica nada.
+4. `Check conclusion of required job` decide si otro paso corre: `check` fuera del vocabulario.
+
+Efecto: `pytorch` 105 → 39, `grafana` 33 → 32, `next.js` 4 → 1. La corrida que se publica es la
+segunda, y el recibo dice qué versión la produjo.
+
+## Corrida F — el eco de la publicación
+
+`tools/leer_eco_devto.py` lee, sin llaves nuevas, el estado de la pieza publicada: reacciones y
+comentarios de dev.to, y el tráfico del repositorio de GitHub. Umbrales declarados **antes** de
+mirar: 72 horas de ventana mínima y 10 visitas al repositorio como `ECO_VIVO`.
+
+- Primera lectura, 10,7 h después de publicar: **0 interacciones, 0 visitas al repositorio, 47 clones
+  (18 únicos)**. Veredicto `MUY_TEMPRANO`. Las visitas de dev.to salen `NO_MEDIDO`: la API pública
+  devuelve `page_views_count: null` sin llave de autor, y una llave inventada no es una medición.
+- Serie append-only en `~/lanzamiento-corpus/leads-ci/eco_devto_cmx2s82s.jsonl`. La lectura que
+  decide es la del 7 de diciembre de 2026; antes de esa fecha el veredicto no se interpreta.
+
 ## Corridas A y B — historia
 
 Se conservan como línea base y como evidencia citada con su propia versión.
