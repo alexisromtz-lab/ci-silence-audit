@@ -4,9 +4,9 @@
     "APAGADO_POR_INACTIVIDAD": 0
   },
   "fuera_de_la_ref": [],
-  "generado_utc": "2026-11-30T02:15:00Z",
+  "generado_utc": "2026-11-30T02:22:57Z",
   "instrumento": {
-    "commit": "a8fd858",
+    "commit": "e69c6b2",
     "nombre": "ci-silence-audit",
     "version": "0.1.1"
   },

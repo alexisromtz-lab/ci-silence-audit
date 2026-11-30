@@ -15,9 +15,9 @@
     ".github/workflows/news-fragment.yml",
     ".github/workflows/refresh-image-cache.yml"
   ],
-  "generado_utc": "2026-11-30T02:17:42Z",
+  "generado_utc": "2026-11-30T02:26:05Z",
   "instrumento": {
-    "commit": "a8fd858",
+    "commit": "e69c6b2",
     "nombre": "ci-silence-audit",
     "version": "0.1.1"
   },

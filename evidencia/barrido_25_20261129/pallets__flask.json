@@ -6,9 +6,9 @@
   "fuera_de_la_ref": [
     ".github/workflows/ai-review.yml"
   ],
-  "generado_utc": "2026-11-30T02:14:22Z",
+  "generado_utc": "2026-11-30T02:21:22Z",
   "instrumento": {
-    "commit": "a8fd858",
+    "commit": "e69c6b2",
     "nombre": "ci-silence-audit",
     "version": "0.1.1"
   },
