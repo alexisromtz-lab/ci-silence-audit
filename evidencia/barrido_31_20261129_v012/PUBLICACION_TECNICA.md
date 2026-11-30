@@ -94,3 +94,10 @@ su propio ruido.**
 `evidencia/barrido_31_20261129_v012/` — un recibo `--json` por repositorio, `cadencia_31.json` con
 la corrida de cadencia, `TOP3_PROSPECTOS.md` con las fichas. Binario verificable:
 `SHA256SUMS.txt` en el release `v0.1.2`.
+
+## Publicada
+
+- dev.to · `2026-11-30T04:42:00Z` · postId `cmx2s82s7003fmt77x71eshew` ·
+  <https://dev.to/alexisromtz7/31-repositorios-de-primer-nivel-168-guardas-apagadas-a-mano-y-ninguna-pausada-por-github-6eh>
+  · verificado `HTTP 200` con el texto servido. Sin etiquetas: el canal dev.to exige ids
+  numéricos y Postiz no expone su catálogo (RC 23, se publica sin ellas).

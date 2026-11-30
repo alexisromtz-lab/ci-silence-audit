@@ -122,6 +122,10 @@ sanos. Nadie corta 26 releases al año a mano por elegancia: los corta a mano po
 llegan. La cadencia **no** explica la fricción (AUC 0,313 — el signo va al revés de la explicación
 benigna), y el detalle de los 6 sujetos `NO_MEDIDO` está en [`HALLAZGOS.md`](HALLAZGOS.md).
 
+La tabla completa de los 31 sujetos, ordenada por severidad y contrastada celda por celda contra los
+recibos, está publicada en
+[`PUBLICACION_TECNICA.md`](evidencia/barrido_31_20261129_v012/PUBLICACION_TECNICA.md).
+
 ## Las cuatro reglas que lo hacen honesto
 
 1. **Sin contenido no hay verde.** Un workflow activo cuyo `on:` no se pudo leer sale
