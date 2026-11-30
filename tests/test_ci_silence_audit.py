@@ -65,18 +65,44 @@ class LectorDeDisparadores(unittest.TestCase):
 
 
 class VeredictoDeTrigger(unittest.TestCase):
-    def clasificar(self, texto, rama="main"):
-        return csa.clasificar_disparador(texto, rama)
+    def clasificar(self, texto, rama="main", ramas=None):
+        return csa.clasificar_disparador(texto, rama, ramas)
 
     def test_sano(self):
         salida = self.clasificar("on: push\n")
         self.assertEqual(salida["trigger"], csa.ALCANZABLE)
         self.assertIsNone(salida["causa"])
 
-    def test_master_contra_main(self):
+    def test_master_sin_lista_de_ramas_no_se_firma(self):
+        # v0.1.1 afirmaba RAMA_INALCANZABLE aqui: un hecho que no habia medido.
         salida = self.clasificar("on:\n  push:\n    branches: [master]\n")
+        self.assertEqual(salida["trigger"], csa.NO_MEDIDO)
+        self.assertEqual(salida["causa"], csa.C_RAMA_NO_VERIFICADA)
+
+    def test_master_viva_es_otra_rama(self):
+        salida = self.clasificar("on:\n  push:\n    branches: [master]\n",
+                                 ramas=["main", "master"])
+        self.assertEqual(salida["trigger"], csa.OTRA_RAMA)
+        self.assertEqual(salida["causa"], csa.C_SOLO_EN_OTRA_RAMA)
+
+    def test_master_inexistente_es_fantasma(self):
+        salida = self.clasificar("on:\n  push:\n    branches: [master]\n",
+                                 ramas=["main", "dev"])
         self.assertEqual(salida["trigger"], csa.INALCANZABLE)
-        self.assertEqual(salida["causa"], csa.C_RAMA_INALCANZABLE)
+        self.assertEqual(salida["causa"], csa.C_RAMA_FANTASMA)
+
+    def test_patron_con_mas_no_se_lee_literal(self):
+        # `fnmatch` no entiende el `+` de GitHub: leia el patron como literal.
+        texto = "on:\n  push:\n    branches: ['v[0-9]+-[0-9]+-test']\n"
+        self.assertEqual(self.clasificar(texto, ramas=["main", "v1-2-test"])["causa"],
+                         csa.C_SOLO_EN_OTRA_RAMA)
+        self.assertEqual(self.clasificar(texto, ramas=["main"])["causa"],
+                         csa.C_RAMA_FANTASMA)
+
+    def test_lista_de_ramas_vacia_no_es_fantasma_de_ramas(self):
+        # Una lista vacia de ramas vivas no es una lista ausente: es un cero.
+        salida = self.clasificar("on:\n  push:\n    branches: [master]\n", ramas=[])
+        self.assertEqual(salida["causa"], csa.C_RAMA_FANTASMA)
 
     def test_un_evento_que_alcanza_salva_al_workflow(self):
         # El defecto que este instrumento no puede cometer: falso rojo.
@@ -86,7 +112,7 @@ class VeredictoDeTrigger(unittest.TestCase):
     def test_comodin_de_subrama(self):
         texto = "on:\n  push:\n    branches: ['releases/**']\n"
         self.assertEqual(self.clasificar(texto, "releases/1.x")["trigger"], csa.ALCANZABLE)
-        self.assertEqual(self.clasificar(texto, "main")["trigger"], csa.INALCANZABLE)
+        self.assertEqual(self.clasificar(texto, "main")["trigger"], csa.NO_MEDIDO)
 
     def test_comodin_de_prefijo(self):
         texto = "on:\n  push:\n    branches: ['ma*']\n"
@@ -95,7 +121,8 @@ class VeredictoDeTrigger(unittest.TestCase):
     def test_branches_ignore_excluye_la_default(self):
         texto = "on:\n  push:\n    branches-ignore: [main]\n"
         salida = self.clasificar(texto)
-        self.assertEqual(salida["trigger"], csa.INALCANZABLE)
+        self.assertEqual(salida["trigger"], csa.OTRA_RAMA)
+        self.assertEqual(salida["causa"], csa.C_EXCLUYE_TRONCO)
         self.assertIn("branches-ignore", salida["detalle"])
 
     def test_branches_ignore_de_otra_rama_no_afecta(self):
@@ -246,6 +273,31 @@ class Particion(unittest.TestCase):
             {".github/workflows/a.yml": "on: push\n"}, "main")
         self.assertEqual(salida["universo"], {"arbol": 1, "registro": 1})
 
+    def filtro_de_rama(self, ramas):
+        return csa.particionar(
+            [".github/workflows/a.yml"],
+            self.registro((".github/workflows/a.yml", "active")),
+            {".github/workflows/a.yml": "on:\n  push:\n    branches: [release]\n"},
+            "main", ramas=ramas)
+
+    def test_rama_viva_informa_y_no_vota(self):
+        # El falso rojo que v0.1.1 publicaba: un filtro sobre la rama de release.
+        salida = self.filtro_de_rama(["main", "release"])
+        self.assertEqual((salida["veredicto"], salida["rc"]), ("SANO", csa.RC_SANO))
+        self.assertEqual(salida["fuera_del_tronco"], [".github/workflows/a.yml"])
+        self.assertEqual(salida["silenciosos"], 0)
+
+    def test_rama_inexistente_vota_silencio(self):
+        salida = self.filtro_de_rama(["main", "dev"])
+        self.assertEqual(salida["veredicto"], "SILENCIO")
+        self.assertEqual(salida["workflows"][0]["causa"], csa.C_RAMA_FANTASMA)
+
+    def test_sin_lista_de_ramas_el_hueco_es_parcial(self):
+        salida = self.filtro_de_rama(None)
+        self.assertEqual((salida["veredicto"], salida["rc"]), ("PARCIAL", csa.RC_NO_MEDIDO))
+        self.assertEqual(salida["no_verificadas"], [".github/workflows/a.yml"])
+        self.assertIsNone(salida["ramas_medidas"])
+
 
 class Replay(unittest.TestCase):
     def setUp(self):
@@ -266,9 +318,24 @@ class Replay(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_replay_por_cli(self):
+        ramas = self.raiz / "ramas.json"
+        ramas.write_text(json.dumps(["main", "dev"]), encoding="utf-8")
+        rc = csa.main(["--arbol-dir", str(self.raiz), "--registro", str(self.registro),
+                       "--rama-default", "main", "--ramas", str(ramas), "--json"])
+        self.assertEqual(rc, csa.RC_SILENCIO)
+
+    def test_replay_sin_ramas_no_inventa_el_fantasma(self):
+        # Sin lista de ramas el filtro no se puede juzgar: NO_MEDIDO, no rojo.
         rc = csa.main(["--arbol-dir", str(self.raiz), "--registro", str(self.registro),
                        "--rama-default", "main", "--json"])
-        self.assertEqual(rc, csa.RC_SILENCIO)
+        self.assertEqual(rc, csa.RC_NO_MEDIDO)
+
+    def test_replay_con_ramas_ilegibles_es_no_medido(self):
+        ramas = self.raiz / "ramas.json"
+        ramas.write_text('{"no": "es una lista"}', encoding="utf-8")
+        rc = csa.main(["--arbol-dir", str(self.raiz), "--registro", str(self.registro),
+                       "--ramas", str(ramas)])
+        self.assertEqual(rc, csa.RC_NO_MEDIDO)
 
     def test_replay_sin_registro_es_no_medido(self):
         with self.assertRaises(csa.ErrorDeLectura):
@@ -350,6 +417,42 @@ class RedRota(unittest.TestCase):
         csa.urllib.request.urlopen = lambda *a, **k: Respuesta()
         with self.assertRaises(csa.ErrorDeLectura):
             csa._api("/repos/a/b", "token")
+
+
+class RamasVivas(unittest.TestCase):
+    """La lista de ramas es una medicion: si no se lee, no hay veredicto."""
+
+    def setUp(self):
+        self.original = csa._api
+
+    def tearDown(self):
+        csa._api = self.original
+
+    def test_sin_red_devuelve_none_y_no_una_lista_vacia(self):
+        # Una lista vacia afirmaria que el repo no tiene ramas: todo filtro
+        # saldria fantasma. None es la direccion honesta.
+        def rompe(*args, **kwargs):
+            raise csa.ErrorDeLectura("sin red")
+
+        csa._api = rompe
+        self.assertIsNone(csa.ramas_del_repositorio("a/b", "token"))
+
+    def test_pagina_hasta_la_ultima(self):
+        paginas = {1: [{"name": "rama%03d" % i} for i in range(100)],
+                   2: [{"name": "main"}]}
+
+        def api(ruta, token=None):
+            return paginas.get(int(ruta.rsplit("page=", 1)[1]), [])
+
+        csa._api = api
+        ramas = csa.ramas_del_repositorio("a/b", "token")
+        self.assertEqual(len(ramas), 101)
+        self.assertIn("main", ramas)
+
+    def test_solo_se_pide_si_algun_filtro_la_necesita(self):
+        self.assertFalse(csa._necesita_ramas({".github/workflows/a.yml": "on: push\n"}, "main"))
+        self.assertTrue(csa._necesita_ramas(
+            {".github/workflows/a.yml": "on:\n  push:\n    branches: [release]\n"}, "main"))
 
 
 class Barrido(unittest.TestCase):
