@@ -1,0 +1,12 @@
+{
+  "error": "ErrorDeLectura: kubernetes/kubernetes no publica .github/workflows en `master`",
+  "generado_utc": "2026-11-30T15:35:12Z",
+  "instrumento": {
+    "commit": "2778277",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.3"
+  },
+  "rc": 2,
+  "sujeto": "kubernetes/kubernetes"
+}

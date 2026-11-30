@@ -1,0 +1,36 @@
+{
+  "explotables": 0,
+  "generado_utc": "2026-11-30T15:36:46Z",
+  "instrumento": {
+    "commit": "2778277",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.3"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [],
+    "correos": [],
+    "encontrada": false,
+    "privado": false,
+    "ruta": null
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "master",
+  "rc": 0,
+  "ref": "master",
+  "sujeto": "supabase/supabase",
+  "universo": {
+    "activos": 60,
+    "arbol": 60,
+    "registro": 80
+  },
+  "vectores": [],
+  "workflows": 60
+}

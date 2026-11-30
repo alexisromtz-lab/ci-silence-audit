@@ -820,7 +820,9 @@ SEVERIDAD = {V_CHECKOUT_PR: "CRITICA", V_WORKFLOW_RUN: "CRITICA",
              V_REF_MUTABLE: "ALTA", V_GUARDA_SILENCIADA: "MEDIA"}
 
 # Nombres de paso que declaran una guarda. Cerrado a proposito: `check` queda
-# fuera porque `actions/checkout` lo contiene y marcaria cada paso de clonado.
+# fuera porque `actions/checkout` lo contiene y marcaria cada paso de clonado,
+# y porque `Check conclusion of required job` decide si otro paso corre, no
+# verifica nada.
 # La guarda vive en el nombre o en el `uses`, nunca en el cuerpo: medido en
 # grafana/grafana, `cat /tmp/release-verify-deb.log || true` y `kill -9 ... || true`
 # se marcaban porque la ruta del registro dice `verify`. Un `|| true` de limpieza
@@ -830,7 +832,8 @@ GUARDAS = frozenset((
     "pylint", "ruff", "flake8", "mypy", "pyright", "typecheck", "sast",
     "codeql", "trivy", "gitleaks", "semgrep", "bandit", "scan", "scanner",
     "audit", "vuln", "vulns", "security", "snyk", "verify", "verificar",
-    "gofmt", "gofumpt", "goimports", "golangci", "vet", "prettier", "check",
+    "gofmt", "gofumpt", "goimports", "golangci", "vet", "prettier", "sonar",
+    "sonarqube",
 ))
 
 SHA40 = re.compile(r"^[0-9a-fA-F]{40}$")
@@ -975,6 +978,16 @@ AYUDANTES = frozenset((
     "dump", "checkout", "install", "setup", "fetch", "resolve", "send",
 ))
 
+# Un paso que mueve artefactos no es una guarda aunque su nombre diga `test`:
+# medido en pytorch/pytorch, `Configure AWS credentials for in-run test-result
+# upload` salia como guarda silenciada y lo que se pierde al fallar es un
+# registro, no una verificacion.
+CONTEXTO_DE_ARTEFACTO = frozenset((
+    "upload", "uploads", "download", "downloads", "report", "reports",
+    "artifact", "artifacts", "cache", "dashboard", "preview", "result",
+    "results", "snapshot", "snapshots", "log", "logs", "comment", "issue",
+))
+
 _RE_TRAMO = re.compile(r"&&|\|\||;|\|")
 _RE_ENVOLTORIO = frozenset((
     "sudo", "env", "if", "!", "then", "time", "command", "-", "run:", "run",
@@ -995,6 +1008,8 @@ def _guarda(valor: str) -> bool:
     # salida se consume en un `if:` y la ausencia de salida cierra la puerta,
     # no la abre. Medido en grafana/grafana issue-opened.yml.
     if trozos[0] == "check" and len(trozos) > 1 and trozos[1] in ("if", "whether"):
+        return False
+    if set(trozos) & CONTEXTO_DE_ARTEFACTO:
         return False
     return bool(set(trozos) & GUARDAS)
 
@@ -1031,13 +1046,18 @@ def _linea_silenciada(crudo: str):
     return None
 
 
-def _regla_ref_mutable(uso: str) -> bool:
+def _regla_ref_mutable(uso: str, repositorio=None) -> bool:
     """`@main`, `@master` o cualquier ref que no sea SHA ni version.
 
     `docker://`, rutas locales y reutilizables del propio repo no se juzgan:
-    no son acciones de terceros ancladas a una rama.
+    no son acciones de terceros ancladas a una rama. Medido en
+    pytorch/pytorch: `pytorch/pytorch/.github/actions/checkout-pytorch@main`
+    es una accion compuesta del mismo commit que la llama — mas confiable que
+    el workflow, no menos —, y marcarla inflaba el recibo en 47 vectores.
     """
     if not uso or uso.startswith(("docker://", "./", ".github/", "../")):
+        return False
+    if repositorio and uso.lower().startswith(repositorio.lower() + "/"):
         return False
     partes = USO_REPOSITORIO.match(uso)
     if not partes:
@@ -1048,7 +1068,7 @@ def _regla_ref_mutable(uso: str) -> bool:
     return True
 
 
-def auditar_seguridad(contenidos: dict, estados=None) -> dict:
+def auditar_seguridad(contenidos: dict, estados=None, repositorio=None) -> dict:
     """Vectores por workflow. `estados` es `{ruta: state}` del registro.
 
     Un vector en un workflow `active` es explotable; en uno apagado es latente
@@ -1098,14 +1118,16 @@ def auditar_seguridad(contenidos: dict, estados=None) -> dict:
                       "disparador y ejecuta scripts: el artefacto lo escribe un PR")
 
         for paso in pasos:
-            if privilegiado and _regla_ref_mutable(paso["uso"] or ""):
+            if privilegiado and _regla_ref_mutable(paso["uso"] or "", repositorio):
                 añade(V_REF_MUTABLE, paso,
                       "accion de terceros anclada a `%s` en un workflow con "
                       "escritura o secretos" % (paso["uso"] or "").rsplit("@", 1)[-1])
 
         for paso in pasos:
-            sujeto = " ".join(str(paso[clave] or "") for clave in ("nombre", "uso"))
-            if paso["continue_on_error"] and _guarda(sujeto):
+            # El proposito lo declara el nombre. La ruta del `uses` no: medido
+            # en pytorch/pytorch, `pytorch/test-infra/.github/actions/setup-ssh`
+            # aportaba el token `test` a un paso que abre un SSH.
+            if paso["continue_on_error"] and _guarda(paso["nombre"] or paso["uso"] or ""):
                 añade(V_GUARDA_SILENCIADA, paso,
                       "`continue-on-error: true` sobre una guarda: el paso puede "
                       "fallar y el workflow queda verde")
@@ -1171,7 +1193,7 @@ def auditar_seguridad_vivo(repositorio: str, ref=None, token=None, maximo=80) ->
         else:
             no_leidos.append(ruta)
 
-    resultado = auditar_seguridad(contenidos, estados)
+    resultado = auditar_seguridad(contenidos, estados, repositorio)
     resultado.update({
         "sujeto": repositorio,
         "ref": rama,

@@ -23,8 +23,9 @@ def _yaml(cuerpo: str) -> str:
     return "jobs:\n  trabajo:\n    runs-on: ubuntu-latest\n    steps:\n" + cuerpo
 
 
-def _reglas(contenidos, estados=None):
-    return [vector["regla"] for vector in csa.auditar_seguridad(contenidos, estados)["vectores"]]
+def _reglas(contenidos, estados=None, repositorio=None):
+    return [vector["regla"]
+            for vector in csa.auditar_seguridad(contenidos, estados, repositorio)["vectores"]]
 
 
 def test_checkout_del_head_bajo_pull_request_target_dispara():
@@ -210,3 +211,31 @@ def test_el_vector_publica_el_uses_no_solo_el_nombre():
     vector = csa.auditar_seguridad({".github/workflows/a.yml": texto})["vectores"][0]
     assert vector["paso"] == "Get vault secrets"
     assert vector["uso"] == "o/r/actions/get-vault-secrets@main"
+
+
+def test_una_accion_compuesta_del_mismo_repo_no_es_de_terceros():
+    texto = ("permissions:\n  contents: write\n" + _yaml(
+        "      - uses: pytorch/pytorch/.github/actions/checkout-pytorch@main\n"))
+    assert _reglas({".github/workflows/a.yml": texto}, repositorio="pytorch/pytorch") == []
+    assert _reglas({".github/workflows/a.yml": texto},
+                   repositorio="otro/repo") == [csa.V_REF_MUTABLE]
+
+
+def test_un_upload_de_resultados_de_test_no_es_una_guarda():
+    # Medido en pytorch/pytorch: el paso sube un registro; si falla se pierde
+    # el registro, no la verificacion.
+    texto = _yaml(
+        "      - name: Configure AWS credentials for in-run test-result upload\n"
+        "        continue-on-error: true\n"
+        "        uses: aws-actions/configure-aws-credentials@" + "c" * 40 + "\n")
+    assert _reglas({".github/workflows/a.yml": texto}) == []
+
+
+def test_la_ruta_del_uses_no_aporta_la_guarda():
+    # Medido en pytorch/pytorch: `pytorch/test-infra/...` aporta el token `test`.
+    texto = _yaml(
+        "      - name: Enable SSH for debugging\n"
+        "        continue-on-error: true\n"
+        "        uses: pytorch/test-infra/.github/actions/setup-ssh@main\n")
+    assert _reglas({".github/workflows/a.yml": texto},
+                   repositorio="pytorch/pytorch") == []
