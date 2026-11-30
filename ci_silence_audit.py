@@ -64,6 +64,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -123,6 +124,11 @@ C_TRIGGER_NO_LEIDO = "TRIGGER_NO_LEIDO"
 C_REUTILIZABLE = "SOLO_POR_LLAMADA"
 C_EVENTO_NO_RECONOCIDO = "EVENTO_NO_RECONOCIDO"
 C_REGISTRO_NO_CUBRE = "REGISTRO_NO_CUBRE_LA_REF"
+
+# Un corte de red se reintenta: perder un sujeto por un reset de conexion
+# sesgaria la muestra contra los repositorios que responden despacio.
+INTENTOS = 3
+PAUSA_REINTENTO = 0.5
 
 
 class ErrorDeLectura(Exception):
@@ -444,21 +450,28 @@ def _api(ruta, token=None, aceptar_404=False):
     if token:
         cabeceras["Authorization"] = "Bearer " + token
     peticion = urllib.request.Request(API + ruta, headers=cabeceras)
-    try:
-        with urllib.request.urlopen(peticion, timeout=30) as respuesta:
-            crudo = respuesta.read().decode("utf-8")
-    except urllib.error.HTTPError as error:
-        if aceptar_404 and error.code == 404:
-            return None
-        if error.code in (401, 403, 404):
-            raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
-        raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
-    except urllib.error.URLError as error:
-        raise ErrorDeLectura("sin red hacia %s: %s" % (API, error.reason))
-    except (OSError, http.client.HTTPException) as error:
-        # Un corte a media respuesta no es un veredicto: es una falta de medicion,
-        # y una falta nunca se lee como cero.
-        raise ErrorDeLectura("conexion interrumpida hacia %s: %r" % (API, error))
+    for intento in range(INTENTOS):
+        ultimo = intento + 1 >= INTENTOS
+        try:
+            with urllib.request.urlopen(peticion, timeout=30) as respuesta:
+                crudo = respuesta.read().decode("utf-8")
+            break
+        except urllib.error.HTTPError as error:
+            if aceptar_404 and error.code == 404:
+                return None
+            # Un 5xx es del servidor y puede pasar; un 4xx es del sujeto y no
+            # mejora reintentando.
+            if error.code < 500 or ultimo:
+                raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
+        except urllib.error.URLError as error:
+            if ultimo:
+                raise ErrorDeLectura("sin red hacia %s: %s" % (API, error.reason))
+        except (OSError, http.client.HTTPException) as error:
+            # Un corte a media respuesta no es un veredicto: se reintenta y, si
+            # no cede, es falta de medicion. Nunca se lee como cero.
+            if ultimo:
+                raise ErrorDeLectura("conexion interrumpida hacia %s: %r" % (API, error))
+        time.sleep(PAUSA_REINTENTO * (2 ** intento))
     try:
         return json.loads(crudo)
     except ValueError as error:

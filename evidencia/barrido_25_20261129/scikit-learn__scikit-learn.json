@@ -7,9 +7,9 @@
     ".github/workflows/blis-macos-arm64-reproducer.yml",
     ".github/workflows/typos.yml"
   ],
-  "generado_utc": "2026-11-30T02:08:01Z",
+  "generado_utc": "2026-11-30T02:15:32Z",
   "instrumento": {
-    "commit": "1d3a5a6",
+    "commit": "a8fd858",
     "nombre": "ci-silence-audit",
     "version": "0.1.1"
   },

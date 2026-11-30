@@ -7,9 +7,9 @@
     ".github/workflows/ci.yml",
     ".github/workflows/test-issue-14528.yml"
   ],
-  "generado_utc": "2026-11-30T02:08:23Z",
+  "generado_utc": "2026-11-30T02:15:39Z",
   "instrumento": {
-    "commit": "1d3a5a6",
+    "commit": "a8fd858",
     "nombre": "ci-silence-audit",
     "version": "0.1.1"
   },

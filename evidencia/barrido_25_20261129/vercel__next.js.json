@@ -17,9 +17,9 @@
     ".github/workflows/turbopack_go.yml",
     ".github/workflows/turbopack_go_toolchain.yml"
   ],
-  "generado_utc": "2026-11-30T02:09:08Z",
+  "generado_utc": "2026-11-30T02:17:41Z",
   "instrumento": {
-    "commit": "1d3a5a6",
+    "commit": "a8fd858",
     "nombre": "ci-silence-audit",
     "version": "0.1.1"
   },

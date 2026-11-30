@@ -296,18 +296,45 @@ class Replay(unittest.TestCase):
 class RedRota(unittest.TestCase):
     """Un corte de red es falta de medicion, nunca un veredicto ni una excepcion suelta."""
 
-    def test_corte_a_media_respuesta_es_no_medido(self):
-        original = csa.urllib.request.urlopen
+    def setUp(self):
+        self.original = csa.urllib.request.urlopen
+        self.pausa = csa.PAUSA_REINTENTO
+        csa.PAUSA_REINTENTO = 0
 
+    def tearDown(self):
+        csa.urllib.request.urlopen = self.original
+        csa.PAUSA_REINTENTO = self.pausa
+
+    def test_corte_a_media_respuesta_es_no_medido(self):
         def rompe(*args, **kwargs):
             raise http.client.RemoteDisconnected("Remote end closed connection without response")
 
         csa.urllib.request.urlopen = rompe
-        try:
-            with self.assertRaises(csa.ErrorDeLectura):
-                csa._api("/repos/a/b", "token")
-        finally:
-            csa.urllib.request.urlopen = original
+        with self.assertRaises(csa.ErrorDeLectura):
+            csa._api("/repos/a/b", "token")
+
+    def test_el_corte_pasajero_se_reintenta(self):
+        class Respuesta:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                return b'{"total_count": 1}'
+
+        llamadas = []
+
+        def falla_una_vez(*args, **kwargs):
+            llamadas.append(1)
+            if len(llamadas) == 1:
+                raise ConnectionResetError("Connection reset by peer")
+            return Respuesta()
+
+        csa.urllib.request.urlopen = falla_una_vez
+        self.assertEqual(csa._api("/repos/a/b", "token"), {"total_count": 1})
+        self.assertEqual(len(llamadas), 2)
 
     def test_respuesta_ilegible_es_no_medido(self):
         class Respuesta:
@@ -320,13 +347,9 @@ class RedRota(unittest.TestCase):
             def read(self):
                 return b"<html>502 Bad Gateway</html>"
 
-        original = csa.urllib.request.urlopen
         csa.urllib.request.urlopen = lambda *a, **k: Respuesta()
-        try:
-            with self.assertRaises(csa.ErrorDeLectura):
-                csa._api("/repos/a/b", "token")
-        finally:
-            csa.urllib.request.urlopen = original
+        with self.assertRaises(csa.ErrorDeLectura):
+            csa._api("/repos/a/b", "token")
 
 
 class Barrido(unittest.TestCase):
