@@ -5,7 +5,7 @@
 
 ```bash
 GITHUB_TOKEN=<token con actions: read> \
-uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit \
+uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit@v0.1.2 \
   ci-silence-audit <owner/repo> --json > recibo.json
 ```
 
@@ -15,8 +15,10 @@ igual, el reporte se anula: el sujeto manda sobre la copia.
 ## 1. Resumen en una frase
 
 `<N>` de `<M>` workflows declarados en `<rama>` el `<fecha>` no pueden ejecutarse
-solas: `<A>` apagados a mano, `<B>` sólo manuales, `<C>` con filtro de rama que no
-cubre `<rama>`. Veredicto: `<SANO|SILENCIO|SOLO_MANUAL|PARCIAL>`, RC `<0|1|2>`.
+solas: `<A>` apagados a mano, `<B>` sólo manuales (`workflow_dispatch`), `<C>` con
+filtro sobre ramas que el repositorio no tiene. Otros `<D>` corren fuera del tronco
+por diseño (`SOLO_EN_OTRA_RAMA`) y se listan abajo sin contarse como hallazgo.
+Veredicto: `<SANO|SILENCIO|SOLO_MANUAL|PARCIAL>`, RC `<0|1|2>`.
 
 ## 2. La tabla
 
@@ -33,8 +35,12 @@ cubre `<rama>`. Veredicto: `<SANO|SILENCIO|SOLO_MANUAL|PARCIAL>`, RC `<0|1|2>`.
 ## 4. Qué NO es un hallazgo
 
 - Un workflow `workflow_dispatch` a propósito (herramienta manual): se nombra `SOLO_MANUAL`.
+- Un filtro de rama que apunta a una rama **que existe** (`SOLO_EN_OTRA_RAMA`): la guarda corre
+  allí a propósito. Se informa en `FUERA_DEL_TRONCO` y no vota.
+- Un `branches-ignore` sobre el tronco (`EXCLUYE_EL_TRONCO`): corre en las demás ramas por diseño.
 - Una entrada del registro que ya no está en la rama (`FUERA_DE_LA_REF`): no vota.
-- Un estado ilegible: se publica `NO_MEDIDO` y el veredicto baja a `PARCIAL`.
+- Un estado ilegible o una lista de ramas que no se pudo leer: se publica `NO_MEDIDO` y el
+  veredicto baja a `PARCIAL`. No se convierte la duda en acusación.
 
 ## 5. Alcance de la entrega
 
