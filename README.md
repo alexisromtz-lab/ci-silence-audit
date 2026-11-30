@@ -1,11 +1,19 @@
 # ci-silence-audit
 
-Detecta workflows de GitHub Actions que **están declarados pero no pueden ejecutarse**.
+Mide una cosa y la mide hasta el final: **qué automatización de GitHub Actions está declarada pero
+no puede trabajar sola**.
 
-Un workflow no siempre calla porque alguien lo apagó. Calla también cuando su disparador
-nunca ocurre: un `push` filtrado a `master` en un repositorio cuyo tronco es `main`, un `on:`
-que sólo admite `workflow_dispatch`, o un estado que la API devuelve pero el árbol ya no tiene.
-En los tres casos el archivo existe, la insignia está verde y nadie mide nada.
+Hay tres maneras de que eso ocurra, y no se venden igual:
+
+1. **Apagada a mano.** Alguien apagó una guarda roja y no volvió a encenderla (`disabled_manually`).
+2. **Sólo a mano.** El workflow vive, pero su único disparador es `workflow_dispatch`: la guarda
+   depende de que alguien se acuerde en cada release o migración.
+3. **Sorda.** Está `active` y su `on:` filtra ramas que el repositorio no tiene: nunca dispara.
+
+Sobre **31 repositorios públicos** de alto tráfico (Python y JS/TS) medidos el 30 de noviembre de 2026:
+**227 de 825 workflows declarados (27,5 %)** no pueden correr solos. De ellos **168** están
+`disabled_manually` y **59** sólo admiten `workflow_dispatch`. `disabled_inactivity = 0` en los 31:
+GitHub no pausó nada solo, **todos** los apagados fueron decisiones humanas que nadie revirtió.
 
 Este programa concilia dos fuentes y publica la diferencia:
 
@@ -17,11 +25,13 @@ Este programa concilia dos fuentes y publica la diferencia:
 
 ```bash
 # sin instalar nada
-uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit ci-silence-audit owner/repo
+uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit@v0.1.2 ci-silence-audit owner/repo
 
 # o desde un clon
 python3 ci_silence_audit.py owner/repo
 python3 ci_silence_audit.py owner/repo --json > recibo.json
+python3 ci_silence_audit.py owner/repo --sin-ramas   # no resuelve filtros: publica RAMA_NO_VERIFICADA
+python3 ci_silence_audit.py --arbol-dir . --registro registro.json --ramas ramas.json
 ```
 
 Repositorios privados: `export GITHUB_TOKEN=...` (con permiso `actions: read`), o `--token`.
@@ -30,26 +40,44 @@ Repositorios privados: `export GITHUB_TOKEN=...` (con permiso `actions: read`), 
 
 ```
 Silencioso(w) ⟺  estado(w) ∈ {disabled_manually, disabled_inactivity}
-              ∨  (estado(w) = active ∧ on(w) no puede alcanzar la rama por defecto)
+              ∨  (estado(w) = active ∧ on(w) no puede alcanzar la rama por defecto
+                                  porque el filtro nombra ramas que NO existen)
               ∨  estado(w) ausente o ilegible
 ```
 
+La tercera línea es la que cambió en 0.1.2. Antes se publicaba `RAMA_INALCANZABLE` para cualquier
+filtro que no cubriera el tronco, y eso afirmaba un hecho que el instrumento nunca había medido: que
+la rama no existe. Un filtro sobre `changeset-release/main` es una release funcionando, no una guarda
+muerta. Ahora el filtro se resuelve contra `GET /repos/{o}/{r}/branches`:
+
+- alguna rama del filtro existe → `SOLO_EN_OTRA_RAMA`, se informa en `FUERA_DEL_TRONCO` y **no vota**;
+- ninguna existe → `RAMA_FANTASMA`, y sí vota;
+- no se pudo leer la lista → `RAMA_NO_VERIFICADA`, el veredicto baja a `PARCIAL` y **no se inventa el 404**.
+
+Los patrones se traducen a regex con la sintaxis que documenta GitHub (`*`, `**`, `?`, `[...]`, `+`).
+Con `fnmatch`, un patrón como `v[0-9]+-[0-9]+-stable` se leía literal y volvía fantasma toda rama de
+release que sí existía; ése era el falso rojo de fondo, no un problema de red.
+
 Tres clases de estado: `ACTIVO`, `APAGADO`, `SIN_REGISTRO`.
-Cuatro veredictos de disparador: `ALCANZABLE`, `INALCANZABLE`, `REUTILIZABLE`, `NO_MEDIDO`.
+Cinco veredictos de disparador: `ALCANZABLE`, `INALCANZABLE`, `OTRA_RAMA`, `REUTILIZABLE`, `NO_MEDIDO`.
 Cinco veredictos globales: `SANO` (RC 0) · `SILENCIO` (RC 1) · `SOLO_MANUAL` (RC 1, correr sólo a mano
-puede ser una decisión: se nombra, no se cobra) · `PARCIAL` (RC 2, hay huecos sin medir) · `UNIVERSO_VACIO` (RC 2).
+puede ser una decisión: se nombra como riesgo operativo, no se cobra como defecto) · `PARCIAL` (RC 2,
+hay huecos sin medir) · `UNIVERSO_VACIO` (RC 2).
 Causas nombradas, nunca un booleano suelto:
 
-| causa | significado |
-|---|---|
-| `APAGADO_A_MANO` | el registro dice `disabled_manually` |
-| `APAGADO_POR_INACTIVIDAD` | GitHub lo apagó por 60 días sin actividad |
-| `SIN_DISPARADOR_AUTOMATICO` | sólo `workflow_dispatch`: no corre solo |
-| `RAMA_INALCANZABLE` | todos sus eventos automáticos filtran otra rama que la real |
-| `SOLO_POR_LLAMADA` | sólo `workflow_call`: reutilizable, alguien debe invocarlo |
-| `TRIGGER_NO_LEIDO` | el `on:` no se pudo leer |
-| `REGISTRO_NO_CUBRE_LA_REF` | se audita otra ref: el registro de Actions habla de la rama por defecto |
-| `EVENTO_NO_RECONOCIDO` | evento fuera de la lista cerrada: no se asume vivo |
+| causa | significado | ¿vota? |
+|---|---|---|
+| `APAGADO_A_MANO` | el registro dice `disabled_manually` | sí |
+| `APAGADO_POR_INACTIVIDAD` | GitHub lo apagó por 60 días sin actividad | sí |
+| `SIN_DISPARADOR_AUTOMATICO` | sólo `workflow_dispatch`: no corre solo | sí, como `SOLO_MANUAL` |
+| `RAMA_FANTASMA` | el filtro nombra ramas que el repositorio no tiene | sí |
+| `SOLO_EN_OTRA_RAMA` | el filtro nombra ramas que **sí** existen: corre allí a propósito | no, se informa |
+| `EXCLUYE_EL_TRONCO` | `branches-ignore` excluye la rama por defecto: corre en las demás | no, se informa |
+| `RAMA_NO_VERIFICADA` | no se pudo leer la lista de ramas | no: `NO_MEDIDO` |
+| `SOLO_POR_LLAMADA` | sólo `workflow_call`: reutilizable, alguien debe invocarlo | no, se informa (`REUTILIZABLE`) |
+| `TRIGGER_NO_LEIDO` | el `on:` no se pudo leer | no: `NO_MEDIDO` |
+| `REGISTRO_NO_CUBRE_LA_REF` | se audita otra ref: el registro de Actions habla de la rama por defecto | no: `NO_MEDIDO` |
+| `EVENTO_NO_RECONOCIDO` | evento fuera de la lista cerrada: no se asume vivo | no: `NO_MEDIDO` |
 
 Códigos de salida: **0** sano · **1** hay silencio · **2** no se pudo medir.
 
@@ -59,7 +87,26 @@ distintas: `disabled_manually` es una guarda que un operador apagó y no volvió
 `disabled_inactivity` es un cron que GitHub pausó solo tras 60 días sin actividad. El agregado se
 imprime en cero cuando no hay apagados: un cero medido no es un hueco.
 
-## Las tres reglas que lo hacen honesto
+## Qué encontró en 31 repositorios públicos
+
+Recibos reproducibles en [`evidencia/barrido_31_20261129_v012/`](evidencia/barrido_31_20261129_v012/),
+uno por sujeto, sellados con versión, commit y hora UTC. La tabla entera está en
+[`HALLAZGOS.md`](HALLAZGOS.md).
+
+| lo que se midió | repositorios (de 31) | workflows |
+|---|---|---|
+| silencio duro: al menos una guarda `disabled_manually` | **5** (tt-metal, airflow, biome, next.js, zod) | 168 |
+| sólo manual: ninguna apagada, pero guardas críticas que dependen de un humano | **14** | 59 |
+| sano: todo el CI declarado puede correr solo | **12** | 0 |
+| rama fantasma: filtro sobre ramas que no existen | 0 | 0 |
+| `disabled_inactivity` (GitHub pausó solo) | 0 | 0 |
+
+El mercado no está donde parecía. Por cada repositorio con una guarda apagada a mano hay **más de
+tres** cuya automatización crítica existe y sólo corre si alguien se acuerda: eso es lo que se audita
+y lo que se factura. Y un caso de la muestra (gradio, 410 ramas) parecía silencio y era una rama de
+release bien puesta: 0.1.2 lo retiró en vez de cobrarlo.
+
+## Las cuatro reglas que lo hacen honesto
 
 1. **Sin contenido no hay verde.** Un workflow activo cuyo `on:` no se pudo leer sale
    `NO_MEDIDO` y el veredicto global baja a `PARCIAL` con RC 2. Un hueco no es un cero.
@@ -69,11 +116,15 @@ imprime en cero cuando no hay apagados: un cero medido no es un hueco.
 3. **Registro incompleto = no medido.** Si `total_count` no cuadra con lo leído, aborta con
    RC 2 en vez de auditar media lista. Tampoco se inventan huérfanos: lo que está en el
    registro y no en la rama se publica como `FUERA_DE_LA_REF` y **no vota**.
+4. **Una rama que existe no es un fantasma.** Un filtro se resuelve contra la lista de ramas
+   antes de acusarlo. Si la lista no se pudo leer, el instrumento lo dice: `RAMA_NO_VERIFICADA`
+   y `PARCIAL`, nunca un fantasma supuesto. Un detector que grita donde no hay nada deja de
+   medir el sistema y empieza a medir su propio ruido.
 
 ## En CI
 
 ```yaml
-- uses: alexisromtz-lab/ci-silence-audit@v0.1.1
+- uses: alexisromtz-lab/ci-silence-audit@v0.1.2
   with:
     repository: ${{ github.repository }}
 ```
@@ -83,7 +134,7 @@ Falla el job si hay silencio (RC 1). Salidas: `veredicto` y `silenciosos`.
 ## Canarios y pruebas
 
 ```bash
-python3 ci_silence_audit.py --self-test   # 30 comprobaciones del lector, sin red
+python3 ci_silence_audit.py --self-test   # canarios del lector, sin red
 python3 -m pytest -q
 ```
 

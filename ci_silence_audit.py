@@ -17,11 +17,21 @@ Hay dos maneras de que eso pase, y este instrumento las separa:
    que la compuerta deja de votar.
 
 2. TRIGGER INALCANZABLE. El workflow esta `active` y su bloque `on:` no puede
-   dispararse nunca sobre lo que el repositorio realmente hace: filtra por
-   `master` cuando la rama por defecto es `main`, o solo acepta
+   dispararse nunca sobre lo que el repositorio realmente hace: solo acepta
    `workflow_dispatch`, o su unico disparador automatico esta condicionado a
-   una rama que no existe. Un workflow encendido y sordo vota igual de poco que
-   uno apagado, y es mas dificil de ver: el registro dice `active`.
+   una rama que **no existe**. Un workflow encendido y sordo vota igual de poco
+   que uno apagado, y es mas dificil de ver: el registro dice `active`.
+
+   Pero un filtro que nombra una rama que **si** existe no es un defecto: es
+   diseno (una release se corta en `changeset-release/main` y el workflow que la
+   sincroniza corre ahi a proposito). Por eso esta version resuelve el filtro
+   contra la lista de ramas del repositorio y separa tres casos:
+
+     SOLO_EN_OTRA_RAMA    alguna rama del filtro existe. Corre; no vota rojo.
+     RAMA_FANTASMA        ninguna existe: errata o rama borrada. Vota silencio.
+     RAMA_NO_VERIFICADA   no se pudo leer la lista de ramas. Es NO_MEDIDO, no
+                          un fantasma inventado: la direccion peligrosa es
+                          afirmar el 404 sin haberlo recibido.
 
 El predicado, con `E_vivo` = los eventos que el repositorio emite solo
 (`push`, `pull_request`, `schedule`, `merge_group`):
@@ -29,7 +39,11 @@ El predicado, con `E_vivo` = los eventos que el repositorio emite solo
     Silencioso(w) <=> estado(w) en {disabled_manually, disabled_inactivity}
                       o ( estado(w) == active y on(w) & E_vivo == vacio )
                       o ( estado(w) == active y on(w) filtra a una rama que
-                           no es la default_branch )
+                           el repositorio no tiene )
+
+La tercera clausula exige la lista de ramas: sin ella el predicado no se puede
+firmar y el workflow se publica NO_MEDIDO. Un cero de medicion no es un cero del
+objeto.
 
 Uso
 ---
@@ -37,7 +51,9 @@ Uso
     ci-silence-audit owner/repo                  # vivo, por la API de GitHub
     ci-silence-audit owner/repo --json           # el recibo completo
     ci-silence-audit owner/repo --ref main       # la rama que se audita
+    ci-silence-audit owner/repo --sin-ramas      # no resuelve filtros contra ramas vivas
     ci-silence-audit --arbol-dir . --registro r.json   # replay sin red
+    ci-silence-audit --arbol-dir . --registro r.json --ramas b.json  # replay con ramas
     ci-silence-audit owner/repo --self-test      # canarios del lector
 
 Codigos de salida
@@ -58,7 +74,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import fnmatch
 import http.client
 import json
 import os
@@ -68,7 +83,7 @@ import time
 import urllib.error
 import urllib.request
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 API = "https://api.github.com"
 
@@ -83,9 +98,13 @@ CLASES_ESTADO = (ACTIVO, APAGADO, SIN_REGISTRO)
 
 ALCANZABLE = "ALCANZABLE"
 INALCANZABLE = "INALCANZABLE"
+# Dispara solo, pero no sobre el tronco: el filtro nombra ramas que existen.
+# No es silencio; es informativo, y por eso tiene veredicto propio en vez de
+# colarse en INALCANZABLE (donde votaba rojo sin serlo).
+OTRA_RAMA = "OTRA_RAMA"
 NO_MEDIDO = "NO_MEDIDO"
 REUTILIZABLE = "REUTILIZABLE"
-VEREDICTOS_TRIGGER = (ALCANZABLE, INALCANZABLE, REUTILIZABLE, NO_MEDIDO)
+VEREDICTOS_TRIGGER = (ALCANZABLE, INALCANZABLE, OTRA_RAMA, REUTILIZABLE, NO_MEDIDO)
 
 # Un evento es automatico si GitHub lo emite solo. La lista esta cerrada a
 # proposito: un evento que no figura aqui se publica NO_MEDIDO, no se asume
@@ -119,7 +138,12 @@ EXTENSIONES = (".yml", ".yaml")
 C_APAGADO_MANUAL = "APAGADO_A_MANO"
 C_APAGADO_INACTIVIDAD = "APAGADO_POR_INACTIVIDAD"
 C_SIN_DISPARADOR = "SIN_DISPARADOR_AUTOMATICO"
-C_RAMA_INALCANZABLE = "RAMA_INALCANZABLE"
+# `RAMA_INALCANZABLE` afirmaba un hecho que no se habia medido: que la rama no
+# existe. Se parte en los tres estados que si se pueden distinguir.
+C_SOLO_EN_OTRA_RAMA = "SOLO_EN_OTRA_RAMA"
+C_RAMA_FANTASMA = "RAMA_FANTASMA"
+C_RAMA_NO_VERIFICADA = "RAMA_NO_VERIFICADA"
+C_EXCLUYE_TRONCO = "EXCLUYE_EL_TRONCO"
 C_TRIGGER_NO_LEIDO = "TRIGGER_NO_LEIDO"
 C_REUTILIZABLE = "SOLO_POR_LLAMADA"
 C_EVENTO_NO_RECONOCIDO = "EVENTO_NO_RECONOCIDO"
@@ -250,37 +274,127 @@ def leer_disparadores(texto: str) -> dict:
     return disparadores
 
 
+def _regex_de_patron(patron: str):
+    """Traduce un patron de `branches:` de GitHub a una regex anclada.
+
+    GitHub documenta `*`, `**`, `?`, `[...]` y `+` (uno o mas del atomo
+    anterior). `fnmatch` no entiende `+`: lee `v[0-9]+-stable` como un literal
+    que ningun nombre de rama cumple, y asi un patron sano se publicaba como
+    fantasma. El `+` solo cuantifica si hay atomo antes; suelto es un signo.
+    """
+    salida = []
+    cuantificable = False
+    i = 0
+    while i < len(patron):
+        caracter = patron[i]
+        if caracter == "*":
+            if patron[i:i + 2] == "**":
+                salida.append(".*")
+                i += 2
+                cuantificable = True
+                continue
+            salida.append("[^/]*")
+            cuantificable = True
+        elif caracter == "?":
+            salida.append("[^/]")
+            cuantificable = True
+        elif caracter == "[":
+            cierre = patron.find("]", i + 1)
+            if cierre < 0:
+                salida.append(re.escape(caracter))
+                cuantificable = False
+            else:
+                clase = patron[i + 1:cierre].replace("\\", "\\\\")
+                if clase.startswith("!"):
+                    clase = "^" + clase[1:]
+                salida.append("[" + clase + "]")
+                i = cierre
+                cuantificable = True
+        elif caracter == "+" and cuantificable:
+            salida.append("+")
+            cuantificable = False
+        else:
+            salida.append(re.escape(caracter))
+            cuantificable = caracter.isalnum()
+        i += 1
+    return re.compile("".join(salida) + r"\Z")
+
+
+_CACHE_PATRONES = {}
+
+
+def _coincide(patron: str, rama: str) -> bool:
+    compilado = _CACHE_PATRONES.get(patron)
+    if compilado is None:
+        compilado = _CACHE_PATRONES[patron] = _regex_de_patron(patron)
+    return compilado.match(rama) is not None
+
+
 def _cubre(patron: str, rama: str) -> bool:
     if patron == rama:
         return True
-    if patron.endswith("/**"):
-        return rama.startswith(patron[:-3])
-    return fnmatch.fnmatchcase(rama, patron)
+    # Compatibilidad con v0.1.x: `rel/**` cubria `rel` ademas de `rel/x`.
+    # GitHub, estrictamente, exige la barra; conservar el caso ancho evita
+    # convertir en silencio un `main` que antes se leia cubierto.
+    if patron.endswith("/**") and rama.startswith(patron[:-3]):
+        return True
+    return _coincide(patron, rama)
 
 
-def _evento_alcanza(evento, datos, rama_default):
-    """(alcanza, motivo). Solo los eventos con filtro de rama pueden no alcanzar."""
+def _resolver_filtro(patrones, ramas):
+    """Causa de un filtro de ramas que no cubre el tronco.
+
+    `ramas` es la lista de ramas vivas, o None si no se pudo leer. None no es
+    una lista vacia: una lista vacia afirmaria que el repositorio no tiene
+    ramas, y volveria fantasma todo filtro. Es la direccion peligrosa.
+    """
+    if ramas is None:
+        return C_RAMA_NO_VERIFICADA
+    if any(_cubre(patron, rama) for patron in patrones for rama in ramas):
+        return C_SOLO_EN_OTRA_RAMA
+    return C_RAMA_FANTASMA
+
+
+# Si dos eventos automaticos fallan por causas distintas, manda la que mas
+# afirma un defecto: un fantasma medido no lo tapa una rama que si existe.
+_PRIORIDAD_CAUSA = {C_RAMA_FANTASMA: 0, C_RAMA_NO_VERIFICADA: 1,
+                    C_EXCLUYE_TRONCO: 2, C_SOLO_EN_OTRA_RAMA: 3}
+_TRIGGER_POR_CAUSA = {C_RAMA_FANTASMA: INALCANZABLE,
+                      C_RAMA_NO_VERIFICADA: NO_MEDIDO,
+                      C_EXCLUYE_TRONCO: OTRA_RAMA,
+                      C_SOLO_EN_OTRA_RAMA: OTRA_RAMA}
+
+
+def _evento_alcanza(evento, datos, rama_default, ramas=None):
+    """(alcanza, motivo, causa). Solo los eventos con filtro de rama pueden no alcanzar."""
     if evento not in EVENTOS_CON_FILTRO_DE_RAMA:
-        return True, None
+        return True, None, None
     datos = datos or {}
-    ramas = datos.get("branches")
+    filtradas = datos.get("branches")
     ignoradas = datos.get("branches-ignore")
-    if ramas is not None:
-        if not ramas:
-            return False, "%s[branches] declara una lista vacia" % evento
-        if not any(_cubre(patron, rama_default) for patron in ramas):
-            return False, "%s[branches] no cubre `%s`: %s" % (
-                evento, rama_default, ", ".join(ramas))
+    if filtradas is not None:
+        if not filtradas:
+            return (False, "%s[branches] declara una lista vacia" % evento,
+                    C_RAMA_FANTASMA)
+        if not any(_cubre(patron, rama_default) for patron in filtradas):
+            motivo = "%s[branches] no cubre `%s`: %s" % (
+                evento, rama_default, ", ".join(filtradas))
+            return False, motivo, _resolver_filtro(filtradas, ramas)
     if ignoradas and any(_cubre(patron, rama_default) for patron in ignoradas):
-        return False, "%s[branches-ignore] excluye `%s`" % (evento, rama_default)
-    return True, None
+        # Excluir el tronco a proposito no es una rama que no existe: el
+        # workflow corre en las demas. Se informa, no vota silencio.
+        return (False, "%s[branches-ignore] excluye `%s`" % (evento, rama_default),
+                C_EXCLUYE_TRONCO)
+    return True, None, None
 
 
-def clasificar_disparador(texto: str, rama_default: str) -> dict:
+def clasificar_disparador(texto: str, rama_default: str, ramas=None) -> dict:
     """Veredicto del bloque `on:` de un workflow, con su causa si la hay.
 
     El workflow corre si al menos un evento automatico alcanza la rama por
     defecto. Un evento con filtro que no la cubre no anula a otro que si.
+    `ramas` son las ramas vivas del repositorio; sin ella, un filtro que no
+    cubre el tronco queda NO_MEDIDO en vez de fantasma.
     """
     disparadores = leer_disparadores(texto)
     if not disparadores:
@@ -294,15 +408,18 @@ def clasificar_disparador(texto: str, rama_default: str) -> dict:
                     and e not in (EVENTO_MANUAL, EVENTO_REUTILIZABLE)]
 
     if automaticos:
-        motivos = []
+        motivos, causas = [], []
         for evento in automaticos:
-            alcanza, motivo = _evento_alcanza(evento, disparadores.get(evento), rama_default)
+            alcanza, motivo, causa = _evento_alcanza(
+                evento, disparadores.get(evento), rama_default, ramas)
             if alcanza:
                 return {"trigger": ALCANZABLE, "eventos": eventos, "causa": None,
                         "detalle": None}
             motivos.append(motivo)
-        return {"trigger": INALCANZABLE, "eventos": eventos,
-                "causa": C_RAMA_INALCANZABLE, "detalle": "; ".join(motivos)}
+            causas.append(causa)
+        causa = min(causas, key=lambda c: _PRIORIDAD_CAUSA.get(c, 9))
+        return {"trigger": _TRIGGER_POR_CAUSA[causa], "eventos": eventos,
+                "causa": causa, "detalle": "; ".join(motivos)}
 
     if EVENTO_REUTILIZABLE in eventos:
         return {"trigger": REUTILIZABLE, "eventos": eventos, "causa": C_REUTILIZABLE,
@@ -331,12 +448,16 @@ def _ruta_workflow(ruta: str) -> bool:
 
 
 def particionar(arbol, registro, contenidos=None, rama_default="main",
-                registro_autoritativo=True) -> dict:
+                registro_autoritativo=True, ramas=None) -> dict:
     """`arbol` son rutas; `registro`, entradas de la API con `path` y `state`.
 
     `contenidos` es un mapa `ruta -> texto` opcional: sin el, un workflow
     ACTIVO se publica con `NO_MEDIDO` en su trigger, no como sano. La falta de
     contenido es una falta de medicion, y esa es la direccion peligrosa.
+
+    `ramas` es la lista de ramas vivas del repositorio. Sin ella, un filtro que
+    no cubre el tronco se publica `RAMA_NO_VERIFICADA` y no vota: no se afirma
+    un fantasma que no se ha medido.
 
     `registro_autoritativo` dice si el registro describe la ref auditada. La API
     de Actions habla de la rama por defecto: al auditar un tag, un workflow del
@@ -383,13 +504,16 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
             fila["detalle"] = ("sin entrada en el registro" if not estado
                                else "estado ilegible `%s`" % estado)
         elif ruta in contenidos:
-            veredicto = clasificar_disparador(contenidos[ruta], rama_default)
+            veredicto = clasificar_disparador(contenidos[ruta], rama_default, ramas)
             fila.update(veredicto)
         else:
             fila["detalle"] = "contenido no leido"
 
+        # Solo vota quien no puede correr por diseño cumplido: apagado, sin
+        # registro, manual sin enlace o con un filtro que nombra ramas que no
+        # existen. `SOLO_EN_OTRA_RAMA` corre: se informa y no vota.
         fila["silencioso"] = (fila["clase"] in (APAGADO, SIN_REGISTRO)
-                              or fila["trigger"] == INALCANZABLE)
+                              or fila["causa"] in (C_SIN_DISPARADOR, C_RAMA_FANTASMA))
         fila["no_medido"] = fila["clase"] == ACTIVO and fila["trigger"] == NO_MEDIDO
         filas.append(fila)
 
@@ -403,6 +527,10 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
     apagados_por_causa = {causa: sum(1 for fila in filas if fila["causa"] == causa)
                           for causa in (C_APAGADO_MANUAL, C_APAGADO_INACTIVIDAD)}
     silenciosos = [fila for fila in filas if fila["silencioso"]]
+    fuera_del_tronco = [fila["path"] for fila in filas
+                        if fila["causa"] == C_SOLO_EN_OTRA_RAMA]
+    no_verificadas = [fila["path"] for fila in filas
+                      if fila["causa"] == C_RAMA_NO_VERIFICADA]
 
     no_medidos = [fila for fila in filas if fila["no_medido"]]
     # Un workflow manual no es un defecto: es una decision. Se separa para no
@@ -423,6 +551,7 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
 
     return {
         "rama_default": rama_default,
+        "ramas_medidas": None if ramas is None else len(ramas),
         "universo": {"arbol": len(rutas), "registro": len(estado_por_ruta)},
         "particion": particion,
         "apagados_por_causa": apagados_por_causa,
@@ -430,6 +559,8 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
         "rc": rc,
         "silenciosos": len(silenciosos),
         "no_medidos": len(no_medidos),
+        "fuera_del_tronco": fuera_del_tronco,
+        "no_verificadas": no_verificadas,
         "workflows": filas,
         "fuera_de_la_ref": fuera_de_la_ref,
     }
@@ -482,7 +613,43 @@ def _decodificar(bloque) -> str:
     return base64.b64decode(bloque.get("content") or "").decode("utf-8", "replace")
 
 
-def auditar_vivo(repositorio: str, ref=None, token=None) -> dict:
+def ramas_del_repositorio(repositorio: str, token=None):
+    """Nombres de las ramas vivas, o None si no se pudo leer.
+
+    None no es una lista vacia: una lista vacia afirmaria que el repositorio no
+    tiene ramas y volveria fantasma todo filtro. Si la lectura se corta o la
+    paginacion no termina, se devuelve None y el instrumento degrada a
+    `RAMA_NO_VERIFICADA`.
+    """
+    token = token if token is not None else _token()
+    ramas, pagina = [], 1
+    try:
+        while True:
+            lote = _api("/repos/%s/branches?per_page=100&page=%d"
+                        % (repositorio, pagina), token)
+            if not isinstance(lote, list):
+                return None
+            ramas.extend(str(entrada["name"]) for entrada in lote
+                         if isinstance(entrada, dict) and entrada.get("name"))
+            if len(lote) < 100:
+                break
+            pagina += 1
+            if pagina > 20:
+                # Un repositorio con mas de 2000 ramas no se resuelve por
+                # listado: mejor NO_MEDIDO que un fantasma por truncamiento.
+                return None
+    except ErrorDeLectura:
+        return None
+    return ramas or None
+
+
+def _necesita_ramas(contenidos, rama_default: str) -> bool:
+    """Solo se pide la lista de ramas si algun workflow la va a usar."""
+    return any(clasificar_disparador(texto, rama_default)["causa"] == C_RAMA_NO_VERIFICADA
+               for texto in contenidos.values())
+
+
+def auditar_vivo(repositorio: str, ref=None, token=None, verificar_ramas=True) -> dict:
     if "/" not in repositorio:
         raise ErrorDeLectura("se espera owner/repo, llego %r" % repositorio)
     token = token if token is not None else _token()
@@ -536,14 +703,19 @@ def auditar_vivo(repositorio: str, ref=None, token=None) -> dict:
         if detalle and detalle.get("content"):
             contenidos[ruta] = _decodificar(detalle)
 
+    ramas = ramas_del_repositorio(repositorio, token) if (
+        verificar_ramas and _necesita_ramas(contenidos, default_branch)) else None
+
     resultado = particionar(arbol, registro, contenidos, default_branch,
-                            registro_autoritativo=(rama == default_branch))
+                            registro_autoritativo=(rama == default_branch),
+                            ramas=ramas)
     resultado["sujeto"] = repositorio
     resultado["ref"] = rama
     return resultado
 
 
-def auditar_disco(directorio: str, ruta_registro=None, rama_default="main") -> dict:
+def auditar_disco(directorio: str, ruta_registro=None, rama_default="main",
+                  ramas=None) -> dict:
     import pathlib
 
     raiz = pathlib.Path(directorio)
@@ -572,7 +744,7 @@ def auditar_disco(directorio: str, ruta_registro=None, rama_default="main") -> d
         if isinstance(registro, dict):
             registro = registro.get("workflows") or []
 
-    resultado = particionar(arbol, registro, contenidos, rama_default)
+    resultado = particionar(arbol, registro, contenidos, rama_default, ramas=ramas)
     resultado["sujeto"] = str(raiz)
     resultado["ref"] = rama_default
     return resultado
@@ -596,6 +768,9 @@ def publicar(resultado: dict, como_json=False) -> None:
     por_causa = resultado["apagados_por_causa"]
     print("APAGADOS POR CAUSA: A_MANO=%d · POR_INACTIVIDAD=%d"
           % (por_causa[C_APAGADO_MANUAL], por_causa[C_APAGADO_INACTIVIDAD]))
+    ramas_medidas = resultado.get("ramas_medidas")
+    print("RAMAS: %s" % ("no consultadas" if ramas_medidas is None
+                         else "%d vivas" % ramas_medidas))
     for fila in resultado["workflows"]:
         if not fila["silencioso"]:
             continue
@@ -603,6 +778,18 @@ def publicar(resultado: dict, como_json=False) -> None:
               % (fila["clase"], fila["causa"] or "-", fila["path"]))
         if fila["detalle"]:
             print("             %s" % fila["detalle"])
+    fuera_del_tronco = resultado.get("fuera_del_tronco") or []
+    if fuera_del_tronco:
+        print("FUERA_DEL_TRONCO (disparan en otra rama del filtro; no votan): %d"
+              % len(fuera_del_tronco))
+        for ruta in fuera_del_tronco:
+            print("  %s" % ruta)
+    no_verificadas = resultado.get("no_verificadas") or []
+    if no_verificadas:
+        print("NO_VERIFICADAS (filtro de rama sin lista viva contra la que medir): %d"
+              % len(no_verificadas))
+        for ruta in no_verificadas:
+            print("  %s" % ruta)
     fuera = resultado["fuera_de_la_ref"]
     if fuera:
         print("FUERA_DE_LA_REF (registro con historial, ausentes del arbol de `%s`; no votan): %d"
@@ -651,12 +838,25 @@ def self_test() -> int:
     check(clasificar_disparador("on:\n  workflow_dispatch:\n", "main")["causa"] == C_SIN_DISPARADOR,
           "solo dispatch es inalcanzable")
     master = clasificar_disparador("on:\n  push:\n    branches: [master]\n", "main")
-    check(master["trigger"] == INALCANZABLE, "master contra main es inalcanzable")
-    check(master["causa"] == C_RAMA_INALCANZABLE, "la causa se nombra")
+    check(master["trigger"] == NO_MEDIDO, "sin lista de ramas el filtro no se firma")
+    check(master["causa"] == C_RAMA_NO_VERIFICADA, "y se nombra como no verificada")
+    con_lista = clasificar_disparador("on:\n  push:\n    branches: [master]\n", "main",
+                                      ramas=["main", "master"])
+    check(con_lista["trigger"] == OTRA_RAMA, "master viva es diseno, no silencio")
+    check(con_lista["causa"] == C_SOLO_EN_OTRA_RAMA, "y la causa lo dice")
+    fantasma = clasificar_disparador("on:\n  push:\n    branches: [master]\n", "main",
+                                     ramas=["main", "dev"])
+    check(fantasma["trigger"] == INALCANZABLE, "master inexistente no dispara nunca")
+    check(fantasma["causa"] == C_RAMA_FANTASMA, "y la causa es fantasma")
+    regular = clasificar_disparador(
+        "on:\n  push:\n    branches: ['v[0-9]+-[0-9]+-test']\n", "main",
+        ramas=["main", "v1-2-test"])
+    check(regular["causa"] == C_SOLO_EN_OTRA_RAMA, "el `+` de GitHub no se lee literal")
     comodin = clasificar_disparador("on:\n  push:\n    branches: ['*']\n", "main")
     check(comodin["trigger"] == ALCANZABLE, "el comodin cubre main")
     ignorada = clasificar_disparador("on:\n  push:\n    branches-ignore: [main]\n", "main")
-    check(ignorada["trigger"] == INALCANZABLE, "branches-ignore nombra la default")
+    check(ignorada["trigger"] == OTRA_RAMA, "excluir el tronco no apaga las demas ramas")
+    check(ignorada["causa"] == C_EXCLUYE_TRONCO, "y la causa lo dice")
     otra = clasificar_disparador("on:\n  push:\n    branches-ignore: [gh-pages]\n", "main")
     check(otra["trigger"] == ALCANZABLE, "ignorar otra rama no apaga main")
     plan = clasificar_disparador("on:\n  schedule:\n    - cron: '0 0 * * *'\n", "main")
@@ -681,6 +881,19 @@ def self_test() -> int:
     check(salida["rc"] == RC_SILENCIO, "el rc acompana al veredicto")
     check(salida["apagados_por_causa"] == {C_APAGADO_MANUAL: 1, C_APAGADO_INACTIVIDAD: 0},
           "el apagado a mano y el de inactividad se cuentan por separado")
+
+    # Una rama viva no vota; un fantasma si. Mismo archivo, distinta lista.
+    registro_ramas = [{"path": ".github/workflows/d.yml", "state": "active"}]
+    arbol_ramas = [".github/workflows/d.yml"]
+    filtro = {".github/workflows/d.yml": "on:\n  push:\n    branches: [release]\n"}
+    viva = particionar(arbol_ramas, registro_ramas, filtro, "main", ramas=["main", "release"])
+    check(viva["veredicto"] == "SANO", "una rama viva no es silencio")
+    check(viva["fuera_del_tronco"] == [".github/workflows/d.yml"], "pero se informa")
+    muerta = particionar(arbol_ramas, registro_ramas, filtro, "main", ramas=["main"])
+    check(muerta["veredicto"] == "SILENCIO", "un fantasma si vota")
+    sin_lista = particionar(arbol_ramas, registro_ramas, filtro, "main")
+    check(sin_lista["veredicto"] == "PARCIAL", "sin lista de ramas no se firma la salud")
+    check(sin_lista["no_verificadas"] == [".github/workflows/d.yml"], "y se nombra el hueco")
 
     # Direccion peligrosa: la ausencia de lectura nunca es verde.
     vacio = particionar([], [], {}, "main")
@@ -718,6 +931,11 @@ def main(argv=None) -> int:
     parser.add_argument("--arbol-dir", default=None, help="auditar un checkout local en vez de la API")
     parser.add_argument("--registro", default=None, help="JSON con el registro de workflows (replay)")
     parser.add_argument("--rama-default", default="main", help="rama por defecto para el replay local")
+    parser.add_argument("--ramas", default=None,
+                        help="JSON con la lista de ramas vivas (replay); sin el, un filtro "
+                             "que no cubre el tronco queda NO_MEDIDO")
+    parser.add_argument("--sin-ramas", action="store_true",
+                        help="no consultar la lista de ramas: publica RAMA_NO_VERIFICADA")
     parser.add_argument("--json", action="store_true", help="recibo completo en JSON")
     parser.add_argument("--token", default=None, help="token de GitHub (o GITHUB_TOKEN/GH_TOKEN)")
     parser.add_argument("--self-test", action="store_true", help="canarios del lector")
@@ -728,10 +946,22 @@ def main(argv=None) -> int:
         return self_test()
 
     try:
+        ramas_replay = None
+        if args.ramas:
+            try:
+                with open(args.ramas, encoding="utf-8") as archivo:
+                    ramas_replay = json.load(archivo)
+            except (OSError, ValueError) as error:
+                raise ErrorDeLectura("lista de ramas ilegible: %s" % error)
+            if not isinstance(ramas_replay, list) or not all(
+                    isinstance(rama, str) for rama in ramas_replay):
+                raise ErrorDeLectura("--ramas espera un JSON con una lista de nombres")
         if args.arbol_dir:
-            resultado = auditar_disco(args.arbol_dir, args.registro, args.rama_default)
+            resultado = auditar_disco(args.arbol_dir, args.registro, args.rama_default,
+                                      ramas=ramas_replay)
         elif args.repositorio:
-            resultado = auditar_vivo(args.repositorio, args.ref, args.token)
+            resultado = auditar_vivo(args.repositorio, args.ref, args.token,
+                                     verificar_ramas=not args.sin_ramas)
         else:
             parser.print_usage(sys.stderr)
             print("error: se espera owner/repo o --arbol-dir", file=sys.stderr)

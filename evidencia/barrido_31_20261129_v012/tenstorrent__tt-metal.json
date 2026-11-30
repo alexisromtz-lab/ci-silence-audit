@@ -1,0 +1,2747 @@
+{
+  "apagados_por_causa": {
+    "APAGADO_A_MANO": 162,
+    "APAGADO_POR_INACTIVIDAD": 0
+  },
+  "fuera_de_la_ref": [
+    ".github/workflows/_test-ci-no-retry.yaml",
+    ".github/workflows/all-model-tests-ai-summary-config.yaml",
+    ".github/workflows/all-post-commit-workflows.yaml",
+    ".github/workflows/awf-device-probe.lock.yml",
+    ".github/workflows/bg-caller.yaml",
+    ".github/workflows/bg-reusable.yaml",
+    ".github/workflows/bg-steps-probe.yaml",
+    ".github/workflows/blackhole-post-commit.yaml",
+    ".github/workflows/blackhole-sanity-tests.yaml",
+    ".github/workflows/budget-check.yaml",
+    ".github/workflows/build-release-models-on-dispatch.yaml",
+    ".github/workflows/debug-waf.yaml",
+    ".github/workflows/dfb-repair-nightly.yaml",
+    ".github/workflows/dit-review-trigger.yaml",
+    ".github/workflows/dit-review.yaml",
+    ".github/workflows/fabric-dc-validation.yaml",
+    ".github/workflows/fast-dispatch-full-regressions-and-models.yaml",
+    ".github/workflows/galaxy-deepseek-tests-long.yaml",
+    ".github/workflows/galaxy-e2e-tests.yaml",
+    ".github/workflows/galaxy-health.yaml",
+    ".github/workflows/galaxy-integration-tests.yaml",
+    ".github/workflows/galaxy-multi-user-isolation-tests.yaml",
+    ".github/workflows/galaxy-unit-tests.yaml",
+    ".github/workflows/git-fetch-mechanism-proof.yml",
+    ".github/workflows/grouping-ci-failures-ab.yaml",
+    ".github/workflows/grouping-ci-failures-validation.yaml",
+    ".github/workflows/hf-oidc-token-xrepo-test.yml",
+    ".github/workflows/jira-smoke-test.yaml",
+    ".github/workflows/l2cpu-qemu.yaml",
+    ".github/workflows/llk-collect-test-durations.yaml",
+    ".github/workflows/llk-compute-api-order.yaml",
+    ".github/workflows/llk-harness-release.yaml",
+    ".github/workflows/llk-harness-wheel.yaml",
+    ".github/workflows/llk-perf-baseline-check.yaml",
+    ".github/workflows/llk-perf-budget.yaml",
+    ".github/workflows/llk-perf-gate-accept.yaml",
+    ".github/workflows/llk-perf-nightly-gate-sol.yaml",
+    ".github/workflows/llk-perf-nightly-gate.yaml",
+    ".github/workflows/llk-perf-snowflake-probe.yaml",
+    ".github/workflows/llk-perf-sol-nightly-compare.yaml",
+    ".github/workflows/llk-raw-lreg-host.yaml",
+    ".github/workflows/llk-run-perf-tests.yaml",
+    ".github/workflows/llk-sfpu-accuracy.yaml",
+    ".github/workflows/llk-sfpu-ulp-budget-guard.yaml",
+    ".github/workflows/llk-sfpu-ulp-sweep.yaml",
+    ".github/workflows/llk-smoke-balance-trial.yaml",
+    ".github/workflows/llk-smoke-offload-trial.yaml",
+    ".github/workflows/llk-tool-tests.yaml",
+    ".github/workflows/model-tracer-host-tests.yaml",
+    ".github/workflows/models-wheel.yaml",
+    ".github/workflows/onboarding_perf.yaml",
+    ".github/workflows/p15-test-sfpu-report.yaml",
+    ".github/workflows/p15-test-verify-changed.yaml",
+    ".github/workflows/perf-targets-validation-tests.yaml",
+    ".github/workflows/pipeline-select-galaxy.yaml",
+    ".github/workflows/port-measure.yaml",
+    ".github/workflows/port-op-probe.yaml",
+    ".github/workflows/port-op.lock.yml",
+    ".github/workflows/port-probe.lock.yml",
+    ".github/workflows/proxy-probe.yaml",
+    ".github/workflows/race-audit-deep.lock.yml",
+    ".github/workflows/repro-cluster-teardown-indexerror.yaml",
+    ".github/workflows/rtl-sim-jira-live-test.yaml",
+    ".github/workflows/sfpi-verification-host.yml",
+    ".github/workflows/single-card-ttnn-models-frequent-tests.yaml",
+    ".github/workflows/slack-whoami-temp.yaml",
+    ".github/workflows/spike-b-full-env.yaml",
+    ".github/workflows/spike-gc-token.yaml",
+    ".github/workflows/spike-m0-symlink.yaml",
+    ".github/workflows/spike-thin-image.yaml",
+    ".github/workflows/t3000-demo-tests.yaml",
+    ".github/workflows/t3000-e2e-tests.yaml",
+    ".github/workflows/t3000-integration-tests.yaml",
+    ".github/workflows/t3000-perf-tests.yaml",
+    ".github/workflows/t3000-unit-tests.yaml",
+    ".github/workflows/tenstorrent-skills-reviewer.lock.yml",
+    ".github/workflows/test-build-test-image.yaml",
+    ".github/workflows/test-prefill-worker-image.yaml",
+    ".github/workflows/test-release-models-with-client.yaml",
+    ".github/workflows/test-security-lib.yaml",
+    ".github/workflows/tmp-find-changed-files-compare.yaml",
+    ".github/workflows/tt-hw-planner-tests.yaml",
+    ".github/workflows/ttnn-eltwise-determinism.yaml",
+    ".github/workflows/ttpoly-generated-qualification.yaml",
+    ".github/workflows/ttsim-pin-qualification.yaml",
+    ".github/workflows/verify-issue.yaml",
+    ".github/workflows/vllm-nightly-tests-ai-summary-config.yaml",
+    ".github/workflows/zz-temp-port-test.yaml",
+    ".github/workflows/zz-throwaway-title-rework-smoketest.yaml",
+    ".github/workflows/zzz-matrix-probe.yaml"
+  ],
+  "fuera_del_tronco": [],
+  "generado_utc": "2026-11-30T03:16:19Z",
+  "instrumento": {
+    "commit": "db84813",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.2"
+  },
+  "no_medidos": 0,
+  "no_verificadas": [],
+  "particion": {
+    "ACTIVO": 59,
+    "APAGADO": 162,
+    "SIN_REGISTRO": 0
+  },
+  "rama_default": "main",
+  "ramas_medidas": null,
+  "rc": 1,
+  "ref": "main",
+  "silenciosos": 167,
+  "sujeto": "tenstorrent/tt-metal",
+  "universo": {
+    "arbol": 221,
+    "registro": 311
+  },
+  "veredicto": "SILENCIO",
+  "workflows": [
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "workflow_dispatch",
+        "workflow_run"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/_auto-retry-nightly-workflows.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/_auto-retry-post-commit.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "workflow_call",
+        "workflow_dispatch",
+        "workflow_run"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/_produce-data.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/_test-wheels-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/_test_escalation.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/_unit-tests-infra.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/agentic-research-model-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/aggregate-workflow-data.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ai-tools.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/all-model-tests.yaml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "merge_group",
+        "pull_request",
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/all-static-checks.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/auto-approve.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/basic.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/bh-lb-profiler-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/bisect-dispatch.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/blackhole-e2e-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/blackhole-e2e-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/blackhole-multi-card-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/blaze-merge-gate.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/blaze-models-prefill-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/blaze-models-prefill-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/bug-check.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-aarch64-native.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/build-all-docker-images.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-and-test-wheels.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/build-artifact.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-docker-artifact.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-docker-python-venvs.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-docker-tools.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-evaluation-image.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-prebuilt-tests-image.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/build-prefill-worker.yaml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-quasar-perf.yml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/build-wrapper.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/check-harbor.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ci-digest.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ci-failure-triage.lock.yml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/clang-static-analyzer.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/clang-tidy-reusable.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/cleanup-prebuilt-tests-images.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/close-stale-prs.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/code-analysis.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/code-coverage.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issue_comment",
+        "workflow_dispatch",
+        "workflow_run"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/codeowners-group-analysis-impl.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/codeowners-group-analysis.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/compile-time-tracker.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/conda-post-commit.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/copilot-autofix-clangsa.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/copilot-code-review.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/copilot-flow-ready.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/copilot-review-non-members.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/copilot-setup-steps.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/demo-sp-release-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/demo-sp-release.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/deprecation-reaper.yml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/docs-latest-public-wrapper.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/docs-latest-public.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/eltwise-accuracy-report-command.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/exabox-tools-image.yaml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/fabric-build-and-unit-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/fabric-cpu-only-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/fabric-multihost-exabox-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/fabric-multihost-exabox.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/fabric-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/fast-dispatch-build-and-unit-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-e2e-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-health-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-integration-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-multi-user-isolation-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-profiler-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-profiler-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-sanity-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-sanity.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-stress-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-stress-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/galaxy-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/grouping-ci-failures.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/issue-monster.lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/iwyu-host.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/kernel-clang-tidy.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-audit-tool-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-bit-exact-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-bit-exact.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-e2e-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-e2e.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-hardware-free-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-perf-gate-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-perf-gate.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-perf-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "workflow_dispatch",
+        "workflow_run"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-perf-nightly-health.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-perf.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issue_comment"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-pr-review-command.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-pr-review.yaml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-redundant-drain.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-sfpu-report.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-sfpu-test-command.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-smoke-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-ttsim-pr-gate-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-ttsim-weekly-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/llk-ttsim-weekly.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llk-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/llm-trace-allocation.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/mattpocock-skills-reviewer.lock.yml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "merge_group",
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/merge-gate.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/metal-iommu-unit-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/mirror-fork-branch.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-device-perf-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-e2e-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-e2e-tests-multihost-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-smoke-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-sweep-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t1-device-perf-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t1-e2e-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t1-sweep-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t1-unit-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t2-e2e-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t2-sweep-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t2-unit-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t3-e2e-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/models-t3-unit-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/models-unit-tests-multihost-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/multi-host-deepseekv3.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/multi-host-physical.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/notify-slack-on-mention-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/notify-slack-on-mention.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/on-community-issue.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ops-integration-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ops-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/package-and-release.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/package-release-jira-on-failure.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/perf-device-models-impl.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/perf-device-models.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pipeline-select-profiler.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/pr-description-inject-branch-name.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "merge_group",
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pr-gate.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issue_comment",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pr-sous-chef.lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/produce-github-runner.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/produce-merge-queue.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/publish-release-image-wrapper.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/publish-release-image.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/regression-analysis.yml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/release-build-test-publish.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/release-cleanup.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/release-demo-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/release-verify-or-create-tag.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/remove-stale-branches.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "discussion",
+        "discussion_comment",
+        "issue_comment",
+        "issues",
+        "pull_request",
+        "pull_request_review_comment",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/repo-assist.lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/resolve-docker-pull-refs.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/runner-failure-report.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/runner-failure-scan.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-integration-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-integration-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-perf-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-perf-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-sanity-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/runtime-unit-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/sanity-tests-debug.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/sanity-tests-manylinux-nightly.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/sanity-tests-pr.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/sanity-tests-slack-notify.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/sanity-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/sdk-examples.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/set-opened-on.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "discussion",
+        "discussion_comment",
+        "issue_comment",
+        "issues",
+        "pull_request",
+        "pull_request_review_comment",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/silencer.lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/single-card-profiler-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/single-card-profiler-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/smoke.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issue_comment"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/squad-plan.lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/syseng-didt-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/t3000-e2e-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/t3000-integration-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/t3000-profiler-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/t3000-profiler-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/t3000-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/t3000-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/t3000-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/temp-ccache-test.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/test-action-calculate-version.yml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/test-build-prebuilt-tests-image.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/test-cachew-checkout.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issue_comment"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test-command.lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test-dispatch.yaml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/test-installing-step-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/test-installing-step.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/test-owner-query.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/test-run-with-log.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/tm-fabric-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/tm-fabric-tests-perf-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/tm-fabric-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/triage-ci.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/triage-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/triage-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/trial-blaze-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/tt-cnn-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/tt-metal-l2-nightly.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/tt-train-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-integration-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-model-trace-sweep-validation-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-model-trace-sweep-validation.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-run-model-trace.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-run-sweeps-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-run-sweeps.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-smoke-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnn-sweeps-slack-notify.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnop-injector-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttnop-injector.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttsim-merge-gate-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttsim-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/ttsim-unit-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/umd-sanity-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/upstream-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/verify-changed-tests.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/vllm-model-tests-impl.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/vllm-model-tests.yaml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "APAGADO_A_MANO",
+      "clase": "APAGADO",
+      "detalle": "el registro dice `disabled_manually`",
+      "eventos": [],
+      "no_medido": false,
+      "path": ".github/workflows/wheels.yaml",
+      "silencioso": true,
+      "state": "disabled_manually",
+      "trigger": "NO_MEDIDO"
+    }
+  ]
+}
