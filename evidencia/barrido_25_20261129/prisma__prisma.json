@@ -1,0 +1,285 @@
+{
+  "apagados_por_causa": {
+    "APAGADO_A_MANO": 0,
+    "APAGADO_POR_INACTIVIDAD": 0
+  },
+  "fuera_de_la_ref": [
+    ".github/workflows/benchmark.yml",
+    ".github/workflows/ci-aux-files.yml",
+    ".github/workflows/lint-workflow-files.yml",
+    ".github/workflows/notify-external-contributions.yml",
+    ".github/workflows/release-ci.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/test.yml",
+    ".github/workflows/vitest.yml"
+  ],
+  "generado_utc": "2026-11-30T02:28:20Z",
+  "instrumento": {
+    "commit": "e69c6b2",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.1"
+  },
+  "no_medidos": 0,
+  "particion": {
+    "ACTIVO": 18,
+    "APAGADO": 0,
+    "SIN_REGISTRO": 0
+  },
+  "rama_default": "main",
+  "rc": 1,
+  "ref": "main",
+  "silenciosos": 7,
+  "sujeto": "prisma/prisma",
+  "universo": {
+    "arbol": 18,
+    "registro": 26
+  },
+  "veredicto": "SOLO_MANUAL",
+  "workflows": [
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "merge_group",
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/api-changes.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/auto-close-github-discussions.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "merge_group",
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/bundle-size.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "merge_group",
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/ci.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/codeql-analysis.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/deploy-telemetry-backend.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/init-journey-nightly.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/integration.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pr-code-security.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/preview-publish.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/record-cli.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/supabase-images.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/v7-daily-buildpulse.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/v7-daily-test.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/v7-manage-dist-tag.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/v7-update-engines-version.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/v7-update-studio-version.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    }
+  ]
+}

@@ -59,14 +59,16 @@ from __future__ import annotations
 import argparse
 import base64
 import fnmatch
+import http.client
 import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 API = "https://api.github.com"
 
@@ -122,6 +124,11 @@ C_TRIGGER_NO_LEIDO = "TRIGGER_NO_LEIDO"
 C_REUTILIZABLE = "SOLO_POR_LLAMADA"
 C_EVENTO_NO_RECONOCIDO = "EVENTO_NO_RECONOCIDO"
 C_REGISTRO_NO_CUBRE = "REGISTRO_NO_CUBRE_LA_REF"
+
+# Un corte de red se reintenta: perder un sujeto por un reset de conexion
+# sesgaria la muestra contra los repositorios que responden despacio.
+INTENTOS = 3
+PAUSA_REINTENTO = 0.5
 
 
 class ErrorDeLectura(Exception):
@@ -197,6 +204,14 @@ def leer_disparadores(texto: str) -> dict:
         if sangria < base:
             break
         contenido = linea.strip()
+        if sangria == base and contenido.startswith("-"):
+            # Forma de secuencia, valida y comun: `on:` seguido de la lista de
+            # eventos. Sin esta rama el lector publicaba TRIGGER_NO_LEIDO sobre
+            # un archivo que si se puede leer.
+            for evento in _lista_o_escalar(contenido[1:]):
+                disparadores.setdefault(evento, {"branches": None, "branches-ignore": None})
+            evento_actual = None
+            continue
         if sangria == base:
             if not contenido.endswith(":") and ":" not in contenido:
                 break
@@ -381,6 +396,12 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
     fuera_de_la_ref = sorted(ruta for ruta in estado_por_ruta if ruta not in rutas)
     particion = {clase: sum(1 for fila in filas if fila["clase"] == clase)
                  for clase in CLASES_ESTADO}
+    # Dos causas de apagado y dos historias distintas: una guarda que un operador
+    # apago y no volvio a encender no es lo mismo que un cron que GitHub pauso
+    # solo. El agregado se publica siempre, tambien en cero: un cero medido no es
+    # un hueco.
+    apagados_por_causa = {causa: sum(1 for fila in filas if fila["causa"] == causa)
+                          for causa in (C_APAGADO_MANUAL, C_APAGADO_INACTIVIDAD)}
     silenciosos = [fila for fila in filas if fila["silencioso"]]
 
     no_medidos = [fila for fila in filas if fila["no_medido"]]
@@ -404,6 +425,7 @@ def particionar(arbol, registro, contenidos=None, rama_default="main",
         "rama_default": rama_default,
         "universo": {"arbol": len(rutas), "registro": len(estado_por_ruta)},
         "particion": particion,
+        "apagados_por_causa": apagados_por_causa,
         "veredicto": veredicto,
         "rc": rc,
         "silenciosos": len(silenciosos),
@@ -428,17 +450,32 @@ def _api(ruta, token=None, aceptar_404=False):
     if token:
         cabeceras["Authorization"] = "Bearer " + token
     peticion = urllib.request.Request(API + ruta, headers=cabeceras)
+    for intento in range(INTENTOS):
+        ultimo = intento + 1 >= INTENTOS
+        try:
+            with urllib.request.urlopen(peticion, timeout=30) as respuesta:
+                crudo = respuesta.read().decode("utf-8")
+            break
+        except urllib.error.HTTPError as error:
+            if aceptar_404 and error.code == 404:
+                return None
+            # Un 5xx es del servidor y puede pasar; un 4xx es del sujeto y no
+            # mejora reintentando.
+            if error.code < 500 or ultimo:
+                raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
+        except urllib.error.URLError as error:
+            if ultimo:
+                raise ErrorDeLectura("sin red hacia %s: %s" % (API, error.reason))
+        except (OSError, http.client.HTTPException) as error:
+            # Un corte a media respuesta no es un veredicto: se reintenta y, si
+            # no cede, es falta de medicion. Nunca se lee como cero.
+            if ultimo:
+                raise ErrorDeLectura("conexion interrumpida hacia %s: %r" % (API, error))
+        time.sleep(PAUSA_REINTENTO * (2 ** intento))
     try:
-        with urllib.request.urlopen(peticion, timeout=30) as respuesta:
-            return json.loads(respuesta.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        if aceptar_404 and error.code == 404:
-            return None
-        if error.code in (401, 403, 404):
-            raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
-        raise ErrorDeLectura("la API respondio %d en %s" % (error.code, ruta))
-    except urllib.error.URLError as error:
-        raise ErrorDeLectura("sin red hacia %s: %s" % (API, error.reason))
+        return json.loads(crudo)
+    except ValueError as error:
+        raise ErrorDeLectura("respuesta ilegible de %s: %s" % (ruta, error))
 
 
 def _decodificar(bloque) -> str:
@@ -556,6 +593,9 @@ def publicar(resultado: dict, como_json=False) -> None:
           % (resultado["universo"]["arbol"], resultado["universo"]["registro"]))
     print("PARTICION: ACTIVO=%d · APAGADO=%d · SIN_REGISTRO=%d"
           % (particion[ACTIVO], particion[APAGADO], particion[SIN_REGISTRO]))
+    por_causa = resultado["apagados_por_causa"]
+    print("APAGADOS POR CAUSA: A_MANO=%d · POR_INACTIVIDAD=%d"
+          % (por_causa[C_APAGADO_MANUAL], por_causa[C_APAGADO_INACTIVIDAD]))
     for fila in resultado["workflows"]:
         if not fila["silencioso"]:
             continue
@@ -599,6 +639,9 @@ def self_test() -> int:
     check(bloque["push"]["branches"] == ["main", "dev"], "lista de ramas en bloque")
     check("pull_request" not in leer_disparadores("on:\n  workflow_dispatch:\n"),
           "solo dispatch no da pull_request")
+    secuencia = leer_disparadores("name: Label PRs\n\non:\n  - pull_request_target\n  - push\n")
+    check(sorted(secuencia) == ["pull_request_target", "push"],
+          "forma de secuencia: `on:` y una lista de eventos")
 
     # Un bloque ausente no es un bloque vacio: es NO_MEDIDO.
     check(leer_disparadores("name: x\n") == {}, "sin `on:` no hay disparadores")
@@ -636,6 +679,8 @@ def self_test() -> int:
     check(salida["fuera_de_la_ref"] == [".github/workflows/z.yml"], "el ausente del arbol se nombra")
     check(salida["veredicto"] == "SILENCIO", "un apagado no es sano")
     check(salida["rc"] == RC_SILENCIO, "el rc acompana al veredicto")
+    check(salida["apagados_por_causa"] == {C_APAGADO_MANUAL: 1, C_APAGADO_INACTIVIDAD: 0},
+          "el apagado a mano y el de inactividad se cuentan por separado")
 
     # Direccion peligrosa: la ausencia de lectura nunca es verde.
     vacio = particionar([], [], {}, "main")

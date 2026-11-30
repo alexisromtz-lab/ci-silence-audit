@@ -53,6 +53,12 @@ Causas nombradas, nunca un booleano suelto:
 
 Códigos de salida: **0** sano · **1** hay silencio · **2** no se pudo medir.
 
+Las dos causas de apagado se publican **también como agregado**, en texto y en `--json`
+(`"apagados_por_causa": {"APAGADO_A_MANO": n, "APAGADO_POR_INACTIVIDAD": m}`). Son dos historias
+distintas: `disabled_manually` es una guarda que un operador apagó y no volvió a encender;
+`disabled_inactivity` es un cron que GitHub pausó solo tras 60 días sin actividad. El agregado se
+imprime en cero cuando no hay apagados: un cero medido no es un hueco.
+
 ## Las tres reglas que lo hacen honesto
 
 1. **Sin contenido no hay verde.** Un workflow activo cuyo `on:` no se pudo leer sale
@@ -67,7 +73,7 @@ Códigos de salida: **0** sano · **1** hay silencio · **2** no se pudo medir.
 ## En CI
 
 ```yaml
-- uses: alexisromtz-lab/ci-silence-audit@v0.1.0
+- uses: alexisromtz-lab/ci-silence-audit@v0.1.1
   with:
     repository: ${{ github.repository }}
 ```
@@ -83,6 +89,9 @@ python3 -m pytest -q
 
 Sin dependencias externas: biblioteca estándar y `urllib`. El bloque `on:` se lee por
 indentación, no con un parser YAML — en YAML 1.1 la clave `on` se convierte en el booleano
-`true`, y un lector que no lo sabe audita otro archivo del que cree.
+`true`, y un lector que no lo sabe audita otro archivo del que cree. Formas leídas:
+`on: push`, `on: [push, pull_request]`, el bloque de claves con filtros y la secuencia
+(`on:` + `- pull_request_target`). Una forma que el lector no conoce sale `NO_MEDIDO`,
+nunca verde.
 
 Licencia MIT.

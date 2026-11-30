@@ -1,0 +1,669 @@
+{
+  "apagados_por_causa": {
+    "APAGADO_A_MANO": 0,
+    "APAGADO_POR_INACTIVIDAD": 0
+  },
+  "fuera_de_la_ref": [
+    ".github/workflows/affected-test.yml",
+    ".github/workflows/coverage.yml",
+    ".github/workflows/debug-symbols-capabilities.yml",
+    ".github/workflows/debug-symbols-experiment.yml",
+    ".github/workflows/debug-symbols-study.yml",
+    ".github/workflows/issue-triage-preview.yml",
+    ".github/workflows/linux-runner-samples.yml",
+    ".github/workflows/pull-request-review.yml",
+    ".github/workflows/pull-request-reviewers.yml",
+    ".github/workflows/temporary-native-auth-windows.yml",
+    ".github/workflows/temporary-windows-pgo-replay.yml",
+    ".github/workflows/temporary-windows-pgo-timing.yml",
+    ".github/workflows/test-inventory.yml",
+    ".github/workflows/test-release-symbols.yml",
+    ".github/workflows/windows-release-segment-heap-timings.yml",
+    ".github/workflows/windows-segment-heap-timings.yml"
+  ],
+  "generado_utc": "2026-11-30T02:29:42Z",
+  "instrumento": {
+    "commit": "e69c6b2",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.1"
+  },
+  "no_medidos": 0,
+  "particion": {
+    "ACTIVO": 47,
+    "APAGADO": 0,
+    "SIN_REGISTRO": 0
+  },
+  "rama_default": "main",
+  "rc": 1,
+  "ref": "main",
+  "silenciosos": 6,
+  "sujeto": "astral-sh/uv",
+  "universo": {
+    "arbol": 47,
+    "registro": 63
+  },
+  "veredicto": "SOLO_MANUAL",
+  "workflows": [
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/ai-policy.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/bench.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/build-dev-binaries.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/build-docker.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/build-release-binaries.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-crates-policies.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-docs.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-fmt.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-generated-files.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-lint.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-lock.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-publish.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-release.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/check-zizmor.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "pull_request",
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/ci.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/diagnose-workflow-failure.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/fix-bug.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/import-codspeed-profiles.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issues",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/issue-triage.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/plan.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/promote-pull-request.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish-crates.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish-docker-image.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish-docker.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish-docs.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish-mirror.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish-pypi.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/publish-versions.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pull-request-code-quality-review.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pull-request-conflicts.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/pull-request-labels.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/rebase-conflicted-pull-request.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/release-prepare.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SIN_DISPARADOR_AUTOMATICO",
+      "clase": "ACTIVO",
+      "detalle": "solo se dispara a mano: workflow_dispatch",
+      "eventos": [
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/release.yml",
+      "silencioso": true,
+      "state": "active",
+      "trigger": "INALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/reproduce-bug.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/sign-release-binaries.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "schedule",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/sync-python-releases.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/sync-uv-dev.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/sync-uv-security.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test-ecosystem.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test-integration.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test-smoke.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test-system.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test-windows-trampolines.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/test.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    },
+    {
+      "causa": null,
+      "clase": "ACTIVO",
+      "detalle": null,
+      "eventos": [
+        "issue_comment"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/update-issue-context.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "ALCANZABLE"
+    },
+    {
+      "causa": "SOLO_POR_LLAMADA",
+      "clase": "ACTIVO",
+      "detalle": "solo corre si otro workflow lo invoca; hay que cruzar llamadas para saber si alguien lo hace",
+      "eventos": [
+        "workflow_call"
+      ],
+      "no_medido": false,
+      "path": ".github/workflows/update-pull-request-parent.yml",
+      "silencioso": false,
+      "state": "active",
+      "trigger": "REUTILIZABLE"
+    }
+  ]
+}

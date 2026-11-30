@@ -1,6 +1,7 @@
 """Pruebas del instrumento. Cubren las fronteras que deciden un veredicto."""
 
 import json
+import http.client
 import os
 import pathlib
 import sys
@@ -50,6 +51,17 @@ class LectorDeDisparadores(unittest.TestCase):
 
     def test_sin_bloque_on(self):
         self.assertEqual(csa.leer_disparadores("jobs:\n  a:\n    runs-on: ubuntu-latest\n"), {})
+
+    def test_forma_de_secuencia(self):
+        # `on:` + lista de eventos. biomejs/biome y trpc/trpc la usan en main.
+        texto = ("# Automatically labels PRs\nname: Label PRs\n\non:\n"
+                 "  - pull_request_target\n\njobs:\n  triage:\n    runs-on: ubuntu-latest\n")
+        self.assertEqual(list(csa.leer_disparadores(texto)), ["pull_request_target"])
+
+    def test_forma_de_secuencia_con_varios_eventos(self):
+        leidos = csa.leer_disparadores("on:\n  - push\n  - pull_request\njobs:\n  a:\n")
+        self.assertEqual(sorted(leidos), ["pull_request", "push"])
+        self.assertIsNone(leidos["push"]["branches"])
 
 
 class VeredictoDeTrigger(unittest.TestCase):
@@ -144,6 +156,26 @@ class Particion(unittest.TestCase):
         causas = {f["path"]: f["causa"] for f in salida["workflows"]}
         self.assertEqual(causas[".github/workflows/b.yml"], csa.C_APAGADO_MANUAL)
         self.assertEqual(causas[".github/workflows/c.yml"], csa.C_APAGADO_INACTIVIDAD)
+        self.assertEqual(salida["apagados_por_causa"],
+                         {csa.C_APAGADO_MANUAL: 1, csa.C_APAGADO_INACTIVIDAD: 1})
+
+    def test_el_agregado_de_causas_separa_las_dos_historias(self):
+        # Un cron que GitHub pauso solo no es una guarda que alguien apago: si el
+        # agregado las suma, el recibo no permite distinguir la venta.
+        salida = csa.particionar(
+            [".github/workflows/a.yml", ".github/workflows/b.yml"],
+            self.registro((".github/workflows/a.yml", "disabled_inactivity"),
+                          (".github/workflows/b.yml", "disabled_inactivity")),
+            {}, "main")
+        self.assertEqual(salida["apagados_por_causa"],
+                         {csa.C_APAGADO_MANUAL: 0, csa.C_APAGADO_INACTIVIDAD: 2})
+
+    def test_sin_apagados_las_dos_causas_se_publican_en_cero(self):
+        salida = csa.particionar([".github/workflows/a.yml"],
+                                 self.registro((".github/workflows/a.yml", "active")),
+                                 {".github/workflows/a.yml": "on: push\n"}, "main")
+        self.assertEqual(salida["apagados_por_causa"],
+                         {csa.C_APAGADO_MANUAL: 0, csa.C_APAGADO_INACTIVIDAD: 0})
 
     def test_sano(self):
         salida = csa.particionar([".github/workflows/a.yml"],
@@ -259,6 +291,86 @@ class Replay(unittest.TestCase):
     def test_directorio_inexistente(self):
         with self.assertRaises(csa.ErrorDeLectura):
             csa.auditar_disco(str(self.raiz / "no-existe"), str(self.registro))
+
+
+class RedRota(unittest.TestCase):
+    """Un corte de red es falta de medicion, nunca un veredicto ni una excepcion suelta."""
+
+    def setUp(self):
+        self.original = csa.urllib.request.urlopen
+        self.pausa = csa.PAUSA_REINTENTO
+        csa.PAUSA_REINTENTO = 0
+
+    def tearDown(self):
+        csa.urllib.request.urlopen = self.original
+        csa.PAUSA_REINTENTO = self.pausa
+
+    def test_corte_a_media_respuesta_es_no_medido(self):
+        def rompe(*args, **kwargs):
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
+
+        csa.urllib.request.urlopen = rompe
+        with self.assertRaises(csa.ErrorDeLectura):
+            csa._api("/repos/a/b", "token")
+
+    def test_el_corte_pasajero_se_reintenta(self):
+        class Respuesta:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                return b'{"total_count": 1}'
+
+        llamadas = []
+
+        def falla_una_vez(*args, **kwargs):
+            llamadas.append(1)
+            if len(llamadas) == 1:
+                raise ConnectionResetError("Connection reset by peer")
+            return Respuesta()
+
+        csa.urllib.request.urlopen = falla_una_vez
+        self.assertEqual(csa._api("/repos/a/b", "token"), {"total_count": 1})
+        self.assertEqual(len(llamadas), 2)
+
+    def test_respuesta_ilegible_es_no_medido(self):
+        class Respuesta:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self):
+                return b"<html>502 Bad Gateway</html>"
+
+        csa.urllib.request.urlopen = lambda *a, **k: Respuesta()
+        with self.assertRaises(csa.ErrorDeLectura):
+            csa._api("/repos/a/b", "token")
+
+
+class Barrido(unittest.TestCase):
+    def test_la_fila_del_barrido_separa_las_dos_causas(self):
+        sys.path.insert(0, str(pathlib.Path(csa.__file__).resolve().parent / "tools"))
+        import barrido
+
+        recibo = {"sujeto": "a/b", "ref": "main", "universo": {"arbol": 2},
+                  "particion": {csa.ACTIVO: 0}, "veredicto": "SILENCIO",
+                  "rc": csa.RC_SILENCIO,
+                  "apagados_por_causa": {csa.C_APAGADO_MANUAL: 1,
+                                         csa.C_APAGADO_INACTIVIDAD: 3}}
+        self.assertEqual(barrido.fila(recibo).split("\t"),
+                         ["a/b", "main", "2", "0", "1", "3", "SILENCIO", "1"])
+
+    def test_un_recibo_no_medido_no_inventa_conteos(self):
+        sys.path.insert(0, str(pathlib.Path(csa.__file__).resolve().parent / "tools"))
+        import barrido
+
+        fila = barrido.fila({"sujeto": "a/b", "veredicto": "NO_MEDIDO", "rc": 2}).split("\t")
+        self.assertEqual(fila[4:6], ["-", "-"])
 
 
 class Contrato(unittest.TestCase):
