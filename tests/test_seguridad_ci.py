@@ -33,7 +33,9 @@ def test_checkout_del_head_bajo_pull_request_target_dispara():
         "      - uses: actions/checkout@v4\n"
         "        with:\n"
         "          ref: ${{ github.event.pull_request.head.sha }}\n"))
-    assert _reglas({".github/workflows/a.yml": texto}) == [csa.V_CHECKOUT_PR]
+    # El mismo fixture tampoco acota el token: el payload es de terceros.
+    assert _reglas({".github/workflows/a.yml": texto}) == [csa.V_CHECKOUT_PR,
+                                                           csa.V_PERMISOS]
 
 
 def test_pull_request_normal_no_dispara_aunque_clone_el_head():
@@ -73,7 +75,9 @@ def test_accion_anclada_a_rama_solo_dispara_si_el_workflow_es_privilegiado():
                          "          token: ${{ secrets.TOKEN }}\n")
     sin_privilegio = _yaml("      - uses: some/action@main\n")
     assert _reglas({".github/workflows/a.yml": con_permisos}) == [csa.V_REF_MUTABLE]
-    assert _reglas({".github/workflows/b.yml": con_secretos}) == [csa.V_REF_MUTABLE]
+    # Sin `permissions:` y con un secreto, el token tampoco esta acotado.
+    assert _reglas({".github/workflows/b.yml": con_secretos}) == [csa.V_REF_MUTABLE,
+                                                                  csa.V_PERMISOS]
     assert _reglas({".github/workflows/c.yml": sin_privilegio}) == []
 
 
@@ -104,7 +108,9 @@ def test_workflow_run_necesita_artefacto_y_ejecucion():
         "      - uses: actions/download-artifact@v4\n"))
     con_ejecucion = solo_artefacto + "      - run: python artefacto/run.py\n"
     assert csa.V_WORKFLOW_RUN not in _reglas({".github/workflows/a.yml": solo_artefacto})
-    assert _reglas({".github/workflows/b.yml": con_ejecucion}) == [csa.V_WORKFLOW_RUN]
+    # `workflow_run` sin `permissions:` deja el token en el default del repo.
+    assert _reglas({".github/workflows/b.yml": con_ejecucion}) == [csa.V_WORKFLOW_RUN,
+                                                                   csa.V_PERMISOS]
 
 
 def test_un_vector_en_workflow_apagado_es_latente_y_no_explotable():
@@ -116,8 +122,9 @@ def test_un_vector_en_workflow_apagado_es_latente_y_no_explotable():
     apagado = csa.auditar_seguridad({ruta: texto}, {ruta: "disabled_manually"})
     activo = csa.auditar_seguridad({ruta: texto}, {ruta: "active"})
     sin_registro = csa.auditar_seguridad({ruta: texto})
-    assert (apagado["explotables"], apagado["latencias"]) == (0, 1)
-    assert (activo["explotables"], activo["latencias"]) == (1, 0)
+    # Dos vectores: el checkout del head y el token sin acotar (payload ajeno).
+    assert (apagado["explotables"], apagado["latencias"]) == (0, 2)
+    assert (activo["explotables"], activo["latencias"]) == (2, 0)
     # `None` no es falso: sin registro el vector no se publica como explotable.
     assert (sin_registro["explotables"], sin_registro["latencias"]) == (0, 0)
     assert sin_registro["vectores"][0]["explotable"] is None
@@ -239,3 +246,135 @@ def test_la_ruta_del_uses_no_aporta_la_guarda():
         "        uses: pytorch/test-infra/.github/actions/setup-ssh@main\n")
     assert _reglas({".github/workflows/a.yml": texto},
                    repositorio="pytorch/pytorch") == []
+
+
+# --------------------------------------------------------------------------
+# PERMISSIONS_AUSENTE y SECRETS_HEREDADOS (v0.1.4)
+#
+# La ausencia de `permissions:` es la poblacion, no el hallazgo: se cuenta en
+# `higiene` para todo el universo y solo se publica como vector cuando el mismo
+# archivo lleva el radio de dano (un secreto o un payload de terceros). Un
+# `secrets: inherit` hacia el propio repositorio tambien se cuenta, pero no se
+# juzga: es el contrato interno de quien edita los dos archivos.
+# --------------------------------------------------------------------------
+
+def test_permisos_ausentes_con_secreto_dispara():
+    texto = _yaml("      - name: publicar\n"
+                  "        run: gh release create v1\n"
+                  "        env:\n"
+                  "          TOKEN: ${{ secrets.RELEASE_TOKEN }}\n")
+    vectores = csa.auditar_seguridad({".github/workflows/a.yml": texto})["vectores"]
+    assert [v["regla"] for v in vectores] == [csa.V_PERMISOS]
+    assert vectores[0]["linea"] == 1
+    assert "secreto" in vectores[0]["detalle"]
+
+
+def test_permisos_ausentes_con_payload_de_terceros_dispara_y_nombra_el_evento():
+    texto = ("on:\n  issue_comment:\n" + _yaml("      - run: echo hola\n"))
+    vector = csa.auditar_seguridad({".github/workflows/a.yml": texto})["vectores"][0]
+    assert vector["regla"] == csa.V_PERMISOS
+    assert "issue_comment" in vector["detalle"]
+    # La linea publicada es la del bloque `on:`, no la 1 por defecto.
+    assert vector["linea"] == 1
+
+
+def test_permisos_ausentes_sin_secreto_ni_payload_ajeno_es_poblacion_no_vector():
+    texto = _yaml("      - run: echo hola\n")
+    resultado = csa.auditar_seguridad({".github/workflows/a.yml": texto})
+    assert resultado["vectores"] == []
+    assert resultado["higiene"] == {"sin_permissions": 1, "con_permissions": 0,
+                                    "secrets_inherit": 0, "secrets_inherit_ajenos": 0}
+
+
+def test_un_permisos_explicito_en_el_job_cuenta_aunque_la_raiz_calle():
+    # Acotar en el job es acotar: la raiz no hace falta que lo repita.
+    texto = ("jobs:\n"
+             "  trabajo:\n"
+             "    runs-on: ubuntu-latest\n"
+             "    permissions:\n"
+             "      contents: read\n"
+             "    steps:\n"
+             "      - run: gh release create v1\n"
+             "        env:\n"
+             "          TOKEN: ${{ secrets.RELEASE_TOKEN }}\n")
+    resultado = csa.auditar_seguridad({".github/workflows/a.yml": texto})
+    assert resultado["vectores"] == []
+    assert resultado["higiene"]["con_permissions"] == 1
+
+
+def test_permissions_dentro_de_un_run_no_es_una_declaracion():
+    # Un `echo 'permissions: write-all'` es texto del script, no estructura.
+    texto = _yaml("      - name: publicar\n"
+                  "        run: |\n"
+                  "          echo 'permissions: write-all'\n"
+                  "        env:\n"
+                  "          TOKEN: ${{ secrets.RELEASE_TOKEN }}\n")
+    assert csa.V_PERMISOS in _reglas({".github/workflows/a.yml": texto})
+
+
+def test_permisos_y_secretos_nombrados_no_disparan_ninguna_de_las_dos():
+    texto = ("permissions:\n"
+             "  contents: read\n"
+             "jobs:\n"
+             "  trabajo:\n"
+             "    runs-on: ubuntu-latest\n"
+             "    uses: org/central/.github/workflows/build.yml@v1\n"
+             "    secrets:\n"
+             "      TOKEN: ${{ secrets.BUILD_TOKEN }}\n")
+    assert _reglas({".github/workflows/a.yml": texto}) == []
+
+
+def test_secrets_inherit_hacia_otro_repositorio_dispara():
+    texto = ("permissions:\n"
+             "  contents: read\n"
+             "jobs:\n"
+             "  trabajo:\n"
+             "    runs-on: ubuntu-latest\n"
+             "    uses: org/central/.github/workflows/deploy.yml@main\n"
+             "    secrets: inherit\n")
+    vectores = csa.auditar_seguridad({".github/workflows/a.yml": texto})["vectores"]
+    assert [v["regla"] for v in vectores] == [csa.V_SECRETS]
+    assert vectores[0]["uso"] == "org/central/.github/workflows/deploy.yml@main"
+    assert vectores[0]["linea"] == 7
+
+
+def test_secrets_inherit_del_mismo_repositorio_cuenta_pero_no_se_juzga():
+    texto = ("permissions:\n"
+             "  contents: read\n"
+             "jobs:\n"
+             "  trabajo:\n"
+             "    runs-on: ubuntu-latest\n"
+             "    uses: ./.github/workflows/reusable.yml\n"
+             "    secrets: inherit\n")
+    resultado = csa.auditar_seguridad({".github/workflows/a.yml": texto})
+    assert resultado["vectores"] == []
+    assert resultado["higiene"]["secrets_inherit"] == 1
+    assert resultado["higiene"]["secrets_inherit_ajenos"] == 0
+
+    mismo = csa.auditar_seguridad(
+        {".github/workflows/a.yml": texto.replace(
+            "./.github/workflows/reusable.yml",
+            "yo/mismo/.github/workflows/reusable.yml@main")},
+        repositorio="yo/mismo")
+    assert mismo["vectores"] == []
+    assert mismo["higiene"]["secrets_inherit"] == 1
+
+
+def test_el_inherit_de_un_trabajo_no_se_atribuye_al_reusable_de_otro():
+    # El `secrets: inherit` vive en `otro`; el reusable ajeno vive en `trabajo`.
+    # Emparejarlos por archivo atribuiria el secreto al workflow equivocado.
+    texto = ("permissions:\n"
+             "  contents: read\n"
+             "jobs:\n"
+             "  trabajo:\n"
+             "    runs-on: ubuntu-latest\n"
+             "    uses: org/central/.github/workflows/deploy.yml@main\n"
+             "  otro:\n"
+             "    runs-on: ubuntu-latest\n"
+             "    steps:\n"
+             "      - run: echo hola\n"
+             "    secrets: inherit\n")
+    resultado = csa.auditar_seguridad({".github/workflows/a.yml": texto})
+    assert resultado["vectores"] == []
+    assert resultado["higiene"]["secrets_inherit"] == 1
+    assert resultado["higiene"]["secrets_inherit_ajenos"] == 0

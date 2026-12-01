@@ -83,7 +83,7 @@ import time
 import urllib.error
 import urllib.request
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 API = "https://api.github.com"
 
@@ -815,9 +815,23 @@ V_CHECKOUT_PR = "PWN_REQUEST_CHECKOUT"
 V_WORKFLOW_RUN = "WORKFLOW_RUN_ESCALATION"
 V_REF_MUTABLE = "MUTABLE_ACTION_REF"
 V_GUARDA_SILENCIADA = "SILENT_SECURITY_GATE"
-VECTORES = (V_CHECKOUT_PR, V_WORKFLOW_RUN, V_REF_MUTABLE, V_GUARDA_SILENCIADA)
+V_PERMISOS = "PERMISSIONS_AUSENTE"
+V_SECRETS = "SECRETS_HEREDADOS"
+VECTORES = (V_CHECKOUT_PR, V_WORKFLOW_RUN, V_REF_MUTABLE, V_GUARDA_SILENCIADA,
+            V_PERMISOS, V_SECRETS)
 SEVERIDAD = {V_CHECKOUT_PR: "CRITICA", V_WORKFLOW_RUN: "CRITICA",
-             V_REF_MUTABLE: "ALTA", V_GUARDA_SILENCIADA: "MEDIA"}
+             V_REF_MUTABLE: "ALTA", V_GUARDA_SILENCIADA: "MEDIA",
+             V_PERMISOS: "MEDIA", V_SECRETS: "ALTA"}
+
+# Eventos cuyo payload escribe un tercero y que corren con el token y los
+# secretos de la base. `pull_request` queda fuera a proposito: el PR de un fork
+# recibe un token de solo lectura y ningun secreto, que es justo lo que lo hace
+# seguro por construccion.
+DISPARADORES_DE_TERCEROS = frozenset((
+    "pull_request_target", "workflow_run", "issue_comment", "issues",
+    "discussion", "discussion_comment", "pull_request_review",
+    "pull_request_review_comment",
+))
 
 # Nombres de paso que declaran una guarda. Cerrado a proposito: `check` queda
 # fuera porque `actions/checkout` lo contiene y marcaria cada paso de clonado,
@@ -852,6 +866,10 @@ _RE_CONTINUE = re.compile(r"^\s*-?\s*continue-on-error:\s*['\"]?true['\"]?\s*$",
                           re.MULTILINE | re.IGNORECASE)
 _RE_O_TRUE = re.compile(r"\|\|\s*true\b")
 _RE_ESCRITURA = re.compile(r":\s*write\s*$")
+_RE_PERMISOS = re.compile(r"^[\"']?permissions[\"']?\s*:")
+_RE_SECRETS_INHERIT = re.compile(r"^\s*(?:-\s*)?[\"']?secrets[\"']?\s*:\s*inherit\s*$",
+                                 re.MULTILINE)
+_RE_EVENTO_ON = re.compile(r"^[\"']?on[\"']?\s*:")
 
 
 def _lineas_de_yaml(texto):
@@ -1068,6 +1086,75 @@ def _regla_ref_mutable(uso: str, repositorio=None) -> bool:
     return True
 
 
+def _declara_permisos(texto: str) -> bool:
+    """True si el workflow acota el token, en la raiz o en cualquier job.
+
+    Se lee la estructura, no el texto: un `permissions:` dentro de un `run: |`
+    es un `echo` del script, no una declaracion.
+    """
+    return any(_RE_PERMISOS.match(contenido) for _, _, contenido in _lineas_de_yaml(texto))
+
+
+def _linea_de_disparadores(texto: str) -> int:
+    """Linea del bloque `on:`, que es donde vive el disparador que dispara la regla."""
+    for numero, _, contenido in _lineas_de_yaml(texto):
+        if _RE_EVENTO_ON.match(contenido):
+            return numero
+    return 1
+
+
+def _trabajos(texto: str) -> list:
+    """`(linea_inicial, texto_del_bloque)` de cada hijo de `jobs:`.
+
+    Hace falta porque `secrets: inherit` cuelga del job, no del paso: emparejarlo
+    con un `uses:` leido del archivo entero atribuiria el secreto al workflow
+    equivocado.
+    """
+    crudas = texto.splitlines()
+    lineas = _lineas_de_yaml(texto)
+    for indice, (_, sangria, contenido) in enumerate(lineas):
+        if contenido != "jobs:":
+            continue
+        hijos = [(numero, hija_sangria) for numero, hija_sangria, _ in lineas[indice + 1:]
+                 if hija_sangria > sangria]
+        if not hijos:
+            return []
+        base = min(sangria_hija for _, sangria_hija in hijos)
+        cortes = [numero for numero, sangria_hija in hijos if sangria_hija == base]
+        bloques = []
+        for posicion, inicio in enumerate(cortes):
+            fin = cortes[posicion + 1] - 1 if posicion + 1 < len(cortes) else len(crudas)
+            bloques.append((inicio, "\n".join(crudas[inicio - 1:fin])))
+        return bloques
+    return []
+
+
+def _reusable_ajeno(uso: str, repositorio=None) -> bool:
+    """True si el `uses:` llama a un workflow reutilizable de OTRO repositorio.
+
+    El del propio repo no se juzga: `secrets: inherit` entre workflows del mismo
+    monorepo es el contrato interno de quien los escribio, y lo revisa quien
+    puede cambiarlo. Cruzar de repositorio es entregar el llavero a un contrato
+    que no se edita aqui.
+    """
+    if not uso or "@" not in uso:
+        return False
+    objetivo = uso.rsplit("@", 1)[0]
+    if not re.search(r"\.ya?ml$", objetivo) or "/.github/workflows/" not in objetivo:
+        return False
+    if objetivo.startswith("./"):
+        return False
+    if repositorio and objetivo.lower().startswith(repositorio.lower() + "/"):
+        return False
+    return True
+
+
+def _paso_sintetico(uso: str, linea: int) -> dict:
+    """Paso para una regla que no vive en `steps:` pero necesita la misma forma."""
+    return {"linea": linea, "uso": uso or None, "nombre": None, "ref": None,
+            "tiene_run": False, "continue_on_error": False, "crudo": ""}
+
+
 def auditar_seguridad(contenidos: dict, estados=None, repositorio=None) -> dict:
     """Vectores por workflow. `estados` es `{ruta: state}` del registro.
 
@@ -1077,6 +1164,8 @@ def auditar_seguridad(contenidos: dict, estados=None, repositorio=None) -> dict:
     `explotable: None`, que no es verdadero ni falso.
     """
     vectores = []
+    higiene = {"sin_permissions": 0, "con_permissions": 0,
+               "secrets_inherit": 0, "secrets_inherit_ajenos": 0}
     for ruta in sorted(contenidos):
         texto = contenidos[ruta]
         estado = None if estados is None else estados.get(ruta)
@@ -1135,12 +1224,47 @@ def auditar_seguridad(contenidos: dict, estados=None, repositorio=None) -> dict:
                 añade(V_GUARDA_SILENCIADA, paso,
                       "`|| true` sobre una guarda: el codigo de salida se descarta",
                       paso["linea"] + _linea_silenciada(paso["crudo"]))
+
+        # El universo de la regla no es la regla: contar los workflows sin
+        # `permissions:` da la poblacion, no los hallazgos. Un `permissions:`
+        # ausente delega el alcance del token en el default del repositorio, que
+        # el archivo no revela; solo tiene radio de dano cuando el mismo archivo
+        # lleva un secreto o corre bajo un payload de terceros.
+        if _declara_permisos(texto):
+            higiene["con_permissions"] += 1
+        else:
+            higiene["sin_permissions"] += 1
+            de_terceros = sorted(set(disparadores) & DISPARADORES_DE_TERCEROS)
+            lleva_secreto = "secrets." in texto
+            if lleva_secreto or de_terceros:
+                motivo = ("el payload es de terceros (%s)" % ", ".join(de_terceros)
+                          if de_terceros else "el workflow lee secretos")
+                añade(V_PERMISOS, _paso_sintetico(None, _linea_de_disparadores(texto)),
+                      "no declara `permissions:` y %s: el token queda con el "
+                      "alcance por defecto del repositorio" % motivo)
+
+        for inicio, bloque in _trabajos(texto):
+            heredados = list(_RE_SECRETS_INHERIT.finditer(bloque))
+            if not heredados:
+                continue
+            higiene["secrets_inherit"] += len(heredados)
+            ajenos = [_limpia(uso.group(1)) for uso in _RE_USO.finditer(bloque)
+                      if _reusable_ajeno(_limpia(uso.group(1)), repositorio)]
+            if not ajenos:
+                continue
+            higiene["secrets_inherit_ajenos"] += len(heredados)
+            linea = inicio + bloque[:heredados[0].start()].count("\n")
+            añade(V_SECRETS, _paso_sintetico(ajenos[0], linea),
+                  "`secrets: inherit` hacia %s: el flujo llamado recibe todos los "
+                  "secretos del repositorio, no los que el contrato declara"
+                  % ajenos[0])
     return {
         "vectores": vectores,
         "por_regla": {regla: sum(1 for v in vectores if v["regla"] == regla)
                       for regla in VECTORES},
         "explotables": sum(1 for v in vectores if v["explotable"] is True),
         "latencias": sum(1 for v in vectores if v["explotable"] is False),
+        "higiene": higiene,
         "workflows": len(contenidos),
     }
 
@@ -1267,6 +1391,13 @@ def publicar_seguridad(resultado: dict, como_json=False) -> None:
         print("      %s" % vector["detalle"])
     print("VECTORES: %d · explotables=%d · latentes=%d"
           % (len(resultado["vectores"]), resultado["explotables"], resultado["latencias"]))
+    higiene = resultado.get("higiene") or {}
+    if higiene:
+        print("HIGIENE: sin `permissions:`=%d de %d · `secrets: inherit`=%d (%d hacia "
+              "otros repositorios)" % (higiene["sin_permissions"],
+                                       higiene["sin_permissions"] + higiene["con_permissions"],
+                                       higiene["secrets_inherit"],
+                                       higiene["secrets_inherit_ajenos"]))
 
 
 # --------------------------------------------------------------------------
@@ -1381,6 +1512,30 @@ def self_test() -> int:
     # Un workflow que solo vive en subcarpeta no entra al universo.
     check(not _ruta_workflow(".github/workflows/x/y.yml"), "subcarpeta no es workflow de primer nivel")
 
+    # Reglas v0.1.4: el universo se cuenta, el hallazgo se discrimina.
+    callado = "jobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hola\n"
+    con_secreto = callado.replace("      - run: echo hola\n",
+                                  "      - run: gh release create v1\n        env:\n"
+                                  "          T: ${{ secrets.T }}\n")
+    check(auditar_seguridad({".github/workflows/a.yml": callado})["vectores"] == [],
+          "sin permissions y sin radio de dano es poblacion, no vector")
+    check(auditar_seguridad({".github/workflows/a.yml": callado})["higiene"]["sin_permissions"] == 1,
+          "y se cuenta como poblacion")
+    check([v["regla"] for v in auditar_seguridad(
+        {".github/workflows/a.yml": con_secreto})["vectores"]] == [V_PERMISOS],
+        "secreto sin permissions acotados es vector")
+    acotado = "permissions:\n  contents: read\n" + con_secreto
+    check(auditar_seguridad({".github/workflows/a.yml": acotado})["vectores"] == [],
+          "un permissions explicito cierra la regla")
+    ajeno = ("permissions:\n  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+             "    uses: o/r/.github/workflows/x.yml@main\n    secrets: inherit\n")
+    check([v["regla"] for v in auditar_seguridad(
+        {".github/workflows/a.yml": ajeno})["vectores"]] == [V_SECRETS],
+        "secrets inherit hacia otro repo es vector")
+    check(auditar_seguridad({".github/workflows/a.yml": ajeno.replace(
+        "o/r/.github/workflows/x.yml@main", "./.github/workflows/x.yml")})["vectores"] == [],
+        "secrets inherit del propio repo no se juzga")
+
     print(("FALLOS %d: %s" % (len(fallos), " | ".join(fallos))) if fallos else
           "SELF-TEST OK · 2 fuentes · 3 clases de estado · %d veredictos de trigger · 3 codigos de salida" % len(VEREDICTOS_TRIGGER))
     return RC_SANO if not fallos else RC_NO_MEDIDO
@@ -1407,7 +1562,8 @@ def main(argv=None) -> int:
                         help="no consultar la lista de ramas: publica RAMA_NO_VERIFICADA")
     parser.add_argument("--seguridad-ci", action="store_true",
                         help="audita vectores de seguridad en los workflows "
-                             "(pull_request_target, workflow_run, @main, guardas silenciadas)")
+                             "(pull_request_target, workflow_run, @main, guardas "
+                             "silenciadas, permisos sin acotar, secretos heredados)")
     parser.add_argument("--maximo", type=int, default=80,
                         help="workflows leidos por sujeto en --seguridad-ci")
     parser.add_argument("--json", action="store_true", help="recibo completo en JSON")
