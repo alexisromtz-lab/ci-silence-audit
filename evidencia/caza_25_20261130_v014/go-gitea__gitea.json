@@ -1,0 +1,48 @@
+{
+  "explotables": 0,
+  "generado_utc": "2026-12-01T08:49:07Z",
+  "higiene": {
+    "con_permissions": 18,
+    "secrets_inherit": 0,
+    "secrets_inherit_ajenos": 0,
+    "sin_permissions": 0
+  },
+  "instrumento": {
+    "commit": "305d7c0",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.4"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [
+      "https://github.com/go-gitea/gitea/security/advisories/new"
+    ],
+    "correos": [
+      "security@gitea.io"
+    ],
+    "encontrada": true,
+    "privado": true,
+    "ruta": "SECURITY.md"
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PERMISSIONS_AUSENTE": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SECRETS_HEREDADOS": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "main",
+  "rc": 0,
+  "ref": "main",
+  "sujeto": "go-gitea/gitea",
+  "universo": {
+    "activos": 18,
+    "arbol": 18,
+    "registro": 30
+  },
+  "vectores": [],
+  "workflows": 18
+}

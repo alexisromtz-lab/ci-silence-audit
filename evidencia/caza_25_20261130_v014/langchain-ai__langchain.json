@@ -1,0 +1,44 @@
+{
+  "explotables": 0,
+  "generado_utc": "2026-12-01T07:12:17Z",
+  "higiene": {
+    "con_permissions": 27,
+    "secrets_inherit": 5,
+    "secrets_inherit_ajenos": 0,
+    "sin_permissions": 0
+  },
+  "instrumento": {
+    "commit": "305d7c0",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.4"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [],
+    "correos": [],
+    "encontrada": false,
+    "privado": false,
+    "ruta": null
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PERMISSIONS_AUSENTE": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SECRETS_HEREDADOS": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "master",
+  "rc": 0,
+  "ref": "master",
+  "sujeto": "langchain-ai/langchain",
+  "universo": {
+    "activos": 27,
+    "arbol": 27,
+    "registro": 36
+  },
+  "vectores": [],
+  "workflows": 27
+}

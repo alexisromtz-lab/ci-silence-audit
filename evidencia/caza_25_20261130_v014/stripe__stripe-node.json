@@ -1,0 +1,57 @@
+{
+  "explotables": 1,
+  "generado_utc": "2026-12-01T09:39:12Z",
+  "higiene": {
+    "con_permissions": 5,
+    "secrets_inherit": 0,
+    "secrets_inherit_ajenos": 0,
+    "sin_permissions": 0
+  },
+  "instrumento": {
+    "commit": "305d7c0",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.4"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [],
+    "correos": [],
+    "encontrada": false,
+    "privado": false,
+    "ruta": null
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 1,
+    "PERMISSIONS_AUSENTE": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SECRETS_HEREDADOS": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "master",
+  "rc": 1,
+  "ref": "master",
+  "sujeto": "stripe/stripe-node",
+  "universo": {
+    "activos": 5,
+    "arbol": 5,
+    "registro": 11
+  },
+  "vectores": [
+    {
+      "detalle": "accion de terceros anclada a `master` en un workflow con escritura o secretos",
+      "estado": "active",
+      "explotable": true,
+      "linea": 114,
+      "paso": "stripe/openapi/actions/notify-release@master",
+      "privilegiado": true,
+      "regla": "MUTABLE_ACTION_REF",
+      "severidad": "ALTA",
+      "uso": "stripe/openapi/actions/notify-release@master",
+      "workflow": ".github/workflows/main.yml"
+    }
+  ],
+  "workflows": 5
+}

@@ -43,6 +43,7 @@ def fila(recibo):
     universo = recibo.get("universo") or {}
     politica = recibo.get("politica") or {}
     por_regla = recibo.get("por_regla") or {}
+    higiene = recibo.get("higiene") or {}
     return "\t".join(str(valor) for valor in (
         recibo.get("sujeto") or "-",
         recibo.get("ref") or "-",
@@ -55,6 +56,12 @@ def fila(recibo):
         por_regla.get(csa.V_WORKFLOW_RUN, "-"),
         por_regla.get(csa.V_REF_MUTABLE, "-"),
         por_regla.get(csa.V_GUARDA_SILENCIADA, "-"),
+        por_regla.get(csa.V_PERMISOS, "-"),
+        por_regla.get(csa.V_SECRETS, "-"),
+        higiene.get("sin_permissions", "-"),
+        higiene.get("con_permissions", "-"),
+        higiene.get("secrets_inherit", "-"),
+        higiene.get("secrets_inherit_ajenos", "-"),
         politica.get("ruta") or "SIN_POLITICA",
         (politica.get("canales") or ["-"])[0],
         recibo.get("rc", csa.RC_NO_MEDIDO),
@@ -87,7 +94,9 @@ def main(argv=None) -> int:
         return recibo
 
     print("sujeto\tref\tarbol\tactivos\tleidos\tvectores\texplotables\t"
-          "checkout_pr\tworkflow_run\tref_mutable\tguarda\tpolitica\tcanal\trc")
+          "checkout_pr\tworkflow_run\tref_mutable\tguarda\tpermisos\tsecretos\t"
+          "sin_permissions\tcon_permissions\tsecrets_inherit\tinherited_ajenos\t"
+          "politica\tcanal\trc")
     no_medidos = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.paralelo)) as pool:
         for recibo in pool.map(una_vez, args.repositorios):

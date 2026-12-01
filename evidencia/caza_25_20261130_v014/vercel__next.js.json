@@ -1,0 +1,81 @@
+{
+  "explotables": 3,
+  "generado_utc": "2026-12-01T09:38:40Z",
+  "higiene": {
+    "con_permissions": 26,
+    "secrets_inherit": 44,
+    "secrets_inherit_ajenos": 0,
+    "sin_permissions": 3
+  },
+  "instrumento": {
+    "commit": "305d7c0",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.4"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [],
+    "correos": [],
+    "encontrada": false,
+    "privado": false,
+    "ruta": null
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PERMISSIONS_AUSENTE": 2,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SECRETS_HEREDADOS": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 1
+  },
+  "rama_default": "canary",
+  "rc": 1,
+  "ref": "canary",
+  "sujeto": "vercel/next.js",
+  "universo": {
+    "activos": 28,
+    "arbol": 29,
+    "registro": 45
+  },
+  "vectores": [
+    {
+      "detalle": "no declara `permissions:` y el workflow lee secretos: el token queda con el alcance por defecto del repositorio",
+      "estado": "active",
+      "explotable": true,
+      "linea": 3,
+      "paso": "",
+      "privilegiado": true,
+      "regla": "PERMISSIONS_AUSENTE",
+      "severidad": "MEDIA",
+      "uso": null,
+      "workflow": ".github/workflows/build_reusable.yml"
+    },
+    {
+      "detalle": "no declara `permissions:` y el workflow lee secretos: el token queda con el alcance por defecto del repositorio",
+      "estado": "active",
+      "explotable": true,
+      "linea": 3,
+      "paso": "",
+      "privilegiado": true,
+      "regla": "PERMISSIONS_AUSENTE",
+      "severidad": "MEDIA",
+      "uso": null,
+      "workflow": ".github/workflows/test_e2e_project_reset_cron.yml"
+    },
+    {
+      "detalle": "workflow_run privilegiado que consume artefactos del run disparador y ejecuta scripts: el artefacto lo escribe un PR",
+      "estado": "active",
+      "explotable": true,
+      "linea": 42,
+      "paso": "Download preview-tarballs artifact",
+      "privilegiado": true,
+      "regla": "WORKFLOW_RUN_ESCALATION",
+      "severidad": "CRITICA",
+      "uso": "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+      "workflow": ".github/workflows/upload_preview_tarballs.yml"
+    }
+  ],
+  "workflows": 29
+}

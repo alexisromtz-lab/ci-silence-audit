@@ -1,0 +1,136 @@
+{
+  "explotables": 7,
+  "generado_utc": "2026-12-01T09:38:57Z",
+  "higiene": {
+    "con_permissions": 29,
+    "secrets_inherit": 0,
+    "secrets_inherit_ajenos": 0,
+    "sin_permissions": 2
+  },
+  "instrumento": {
+    "commit": "305d7c0",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.4"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [
+      "https://github.com/strapi/strapi/security/advisories/new",
+      "https://github.com/strapi/strapi/security/advisories",
+      "https://github.com/strapi/strapi/security/advisories/GHSA-v8wj-f5c7-pvxf",
+      "https://huntr.dev"
+    ],
+    "correos": [
+      "security@strapi.io"
+    ],
+    "encontrada": true,
+    "privado": true,
+    "ruta": "SECURITY.md"
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PERMISSIONS_AUSENTE": 2,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SECRETS_HEREDADOS": 0,
+    "SILENT_SECURITY_GATE": 5,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "develop",
+  "rc": 1,
+  "ref": "develop",
+  "sujeto": "strapi/strapi",
+  "universo": {
+    "activos": 31,
+    "arbol": 31,
+    "registro": 46
+  },
+  "vectores": [
+    {
+      "detalle": "no declara `permissions:` y el workflow lee secretos: el token queda con el alcance por defecto del repositorio",
+      "estado": "active",
+      "explotable": true,
+      "linea": 4,
+      "paso": "",
+      "privilegiado": true,
+      "regla": "PERMISSIONS_AUSENTE",
+      "severidad": "MEDIA",
+      "uso": null,
+      "workflow": ".github/workflows/clean-up-pr-caches.yml"
+    },
+    {
+      "detalle": "no declara `permissions:` y el workflow lee secretos: el token queda con el alcance por defecto del repositorio",
+      "estado": "active",
+      "explotable": true,
+      "linea": 3,
+      "paso": "",
+      "privilegiado": true,
+      "regla": "PERMISSIONS_AUSENTE",
+      "severidad": "MEDIA",
+      "uso": null,
+      "workflow": ".github/workflows/publish-release.yml"
+    },
+    {
+      "detalle": "`continue-on-error: true` sobre una guarda: el paso puede fallar y el workflow queda verde",
+      "estado": "active",
+      "explotable": true,
+      "linea": 347,
+      "paso": "Run [CE] E2E tests",
+      "privilegiado": true,
+      "regla": "SILENT_SECURITY_GATE",
+      "severidad": "MEDIA",
+      "uso": "./.github/actions/run-e2e-tests",
+      "workflow": ".github/workflows/tests.yml"
+    },
+    {
+      "detalle": "`continue-on-error: true` sobre una guarda: el paso puede fallar y el workflow queda verde",
+      "estado": "active",
+      "explotable": true,
+      "linea": 427,
+      "paso": "Run [CE] e2e media library E2E tests",
+      "privilegiado": true,
+      "regla": "SILENT_SECURITY_GATE",
+      "severidad": "MEDIA",
+      "uso": "./.github/actions/run-e2e-tests",
+      "workflow": ".github/workflows/tests.yml"
+    },
+    {
+      "detalle": "`continue-on-error: true` sobre una guarda: el paso puede fallar y el workflow queda verde",
+      "estado": "active",
+      "explotable": true,
+      "linea": 492,
+      "paso": "Run [CE] e2e media library (legacy) E2E tests",
+      "privilegiado": true,
+      "regla": "SILENT_SECURITY_GATE",
+      "severidad": "MEDIA",
+      "uso": "./.github/actions/run-e2e-tests",
+      "workflow": ".github/workflows/tests.yml"
+    },
+    {
+      "detalle": "`continue-on-error: true` sobre una guarda: el paso puede fallar y el workflow queda verde",
+      "estado": "active",
+      "explotable": true,
+      "linea": 650,
+      "paso": "Run [EE] E2E tests",
+      "privilegiado": true,
+      "regla": "SILENT_SECURITY_GATE",
+      "severidad": "MEDIA",
+      "uso": "./.github/actions/run-e2e-tests",
+      "workflow": ".github/workflows/tests.yml"
+    },
+    {
+      "detalle": "`continue-on-error: true` sobre una guarda: el paso puede fallar y el workflow queda verde",
+      "estado": "active",
+      "explotable": true,
+      "linea": 996,
+      "paso": "SonarQube Quality Gate check",
+      "privilegiado": true,
+      "regla": "SILENT_SECURITY_GATE",
+      "severidad": "MEDIA",
+      "uso": "SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa",
+      "workflow": ".github/workflows/tests.yml"
+    }
+  ],
+  "workflows": 31
+}

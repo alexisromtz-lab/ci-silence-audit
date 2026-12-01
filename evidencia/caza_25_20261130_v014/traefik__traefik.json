@@ -1,0 +1,59 @@
+{
+  "explotables": 1,
+  "generado_utc": "2026-12-01T08:16:03Z",
+  "higiene": {
+    "con_permissions": 14,
+    "secrets_inherit": 0,
+    "secrets_inherit_ajenos": 0,
+    "sin_permissions": 2
+  },
+  "instrumento": {
+    "commit": "305d7c0",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.4"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [
+      "https://github.com/traefik/traefik/security/advisories"
+    ],
+    "correos": [],
+    "encontrada": true,
+    "privado": true,
+    "ruta": "SECURITY.md"
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PERMISSIONS_AUSENTE": 1,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SECRETS_HEREDADOS": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "master",
+  "rc": 1,
+  "ref": "master",
+  "sujeto": "traefik/traefik",
+  "universo": {
+    "activos": 16,
+    "arbol": 16,
+    "registro": 21
+  },
+  "vectores": [
+    {
+      "detalle": "no declara `permissions:` y el workflow lee secretos: el token queda con el alcance por defecto del repositorio",
+      "estado": "active",
+      "explotable": true,
+      "linea": 3,
+      "paso": "",
+      "privilegiado": true,
+      "regla": "PERMISSIONS_AUSENTE",
+      "severidad": "MEDIA",
+      "uso": null,
+      "workflow": ".github/workflows/release.yaml"
+    }
+  ],
+  "workflows": 16
+}

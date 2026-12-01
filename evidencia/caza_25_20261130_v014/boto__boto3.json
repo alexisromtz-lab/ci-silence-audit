@@ -1,0 +1,46 @@
+{
+  "explotables": 0,
+  "generado_utc": "2026-12-01T09:39:15Z",
+  "higiene": {
+    "con_permissions": 11,
+    "secrets_inherit": 0,
+    "secrets_inherit_ajenos": 0,
+    "sin_permissions": 0
+  },
+  "instrumento": {
+    "commit": "305d7c0",
+    "modo": "seguridad-ci",
+    "nombre": "ci-silence-audit",
+    "version": "0.1.4"
+  },
+  "latencias": 0,
+  "no_leidos": [],
+  "politica": {
+    "canales": [],
+    "correos": [
+      "aws-security@amazon.com."
+    ],
+    "encontrada": true,
+    "privado": true,
+    "ruta": ".github/SECURITY.md"
+  },
+  "por_regla": {
+    "MUTABLE_ACTION_REF": 0,
+    "PERMISSIONS_AUSENTE": 0,
+    "PWN_REQUEST_CHECKOUT": 0,
+    "SECRETS_HEREDADOS": 0,
+    "SILENT_SECURITY_GATE": 0,
+    "WORKFLOW_RUN_ESCALATION": 0
+  },
+  "rama_default": "develop",
+  "rc": 0,
+  "ref": "develop",
+  "sujeto": "boto/boto3",
+  "universo": {
+    "activos": 11,
+    "arbol": 11,
+    "registro": 13
+  },
+  "vectores": [],
+  "workflows": 11
+}
