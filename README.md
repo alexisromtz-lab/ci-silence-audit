@@ -25,7 +25,7 @@ Este programa concilia dos fuentes y publica la diferencia:
 
 ```bash
 # sin instalar nada
-uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit@v0.1.3 ci-silence-audit owner/repo
+uvx --from git+https://github.com/alexisromtz-lab/ci-silence-audit@v0.1.4 ci-silence-audit owner/repo
 
 # o desde un clon
 python3 ci_silence_audit.py owner/repo
@@ -135,7 +135,7 @@ python3 ci_silence_audit.py owner/repo --seguridad-ci --json     # recibo
 python3 ci_silence_audit.py owner/repo --seguridad-ci --maximo 200
 ```
 
-Cuatro reglas, cada una con su vocabulario cerrado y **medida contra repositorios reales antes de
+Seis reglas, cada una con su vocabulario cerrado y **medida contra repositorios reales antes de
 publicarla**. El modo es de sólo lectura: lee el registro de Actions y el contenido de los workflows
 por la API; no clona, no escribe y no ejecuta.
 
@@ -145,6 +145,8 @@ por la API; no clona, no escribe y no ejecuta.
 | `WORKFLOW_RUN_ESCALATION` | disparado por `workflow_run` **y** descarga el artefacto del run que lo disparó **y** ejecuta un `run:`: un artefacto escrito por un PR entra a un workflow con secretos | CRÍTICA |
 | `MUTABLE_ACTION_REF` | una acción de **otro** repositorio anclada a una rama (`@main`, `@master`) en un workflow con `permissions: write` o `secrets.` | ALTA |
 | `SILENT_SECURITY_GATE` | `continue-on-error: true` o `|| true` sobre un paso cuyo **nombre** declara una verificación | MEDIA |
+| `PERMISSIONS_AUSENTE` | no declara `permissions:` en ningún ámbito **y** el mismo archivo lleva `secrets.` o corre bajo un payload de terceros (`pull_request_target`, `workflow_run`, `issue_comment`…) | MEDIA |
+| `SECRETS_HEREDADOS` | un job llama a un workflow reutilizable de **otro** repositorio con `secrets: inherit`: el flujo llamado recibe todos los secretos | ALTA |
 
 `explotable` no es una opinión: es `true` sólo si el registro de Actions dice `active`. Un vector en
 un workflow apagado sale `explotable: false` (latente) y nunca se suma como si corriera.
@@ -166,13 +168,30 @@ credibilidad de quien la firma:
 Efecto medido de las cuatro correcciones: `pytorch` 105 → 39 vectores, `grafana` 33 → 32,
 `next.js` 4 → 1.
 
+### El universo se cuenta; el hallazgo se discrimina
+
+Las dos últimas reglas separan **población** de **vector**, y esa separación es la que las hace
+útiles. Un workflow sin `permissions:` delega el alcance del token en el default del repositorio, que
+el archivo no revela; en 804 workflows de 24 proyectos de primer nivel eso es la mayoría, así que
+publicarlo como hallazgo daría 600 líneas de ruido y escondería los 85 vectores reales. Por eso el
+recibo trae un bloque `higiene` con la población completa y emite vector sólo donde la ausencia tiene
+radio de daño. Igual con `secrets: inherit`: hacia el propio repositorio es el contrato interno de
+quien edita los dos archivos (pytorch lo usa 264 veces y es legítimo); hacia otro repositorio es
+entregar el llavero a un contrato que no se edita aquí.
+
+```json
+"higiene": {"sin_permissions": 27, "con_permissions": 134,
+            "secrets_inherit": 264, "secrets_inherit_ajenos": 1}
+```
+
 ### Lo que este modo no mide
 
 El alcance se declara antes de venderlo: reconoce **herramientas nombradas** (`pytest`, `eslint`,
 `semgrep`, `trivy`, `gitleaks`, `golangci`, `sonarqube`, `gofmt`, `mypy`, `codeql`…), no la palabra
 genérica `check`; no juzga acciones compuestas del propio repositorio; no inspecciona el contenido de
-las acciones de terceros, sólo cómo se anclan; y no mira todavía `permissions:` ausente ni `secrets`
-heredados a reutilizables. Un paso llamado `Run checks` no es un cero: es `NO_MEDIDO`.
+las acciones de terceros, sólo cómo se anclan; no resuelve el default real de permisos del repositorio
+(sólo mide que el archivo no lo acota); y no sigue el grafo de llamadas de un reusable más allá del
+primer salto. Un paso llamado `Run checks` no es un cero: es `NO_MEDIDO`.
 
 ## Las cuatro reglas que lo hacen honesto
 
@@ -192,7 +211,7 @@ heredados a reutilizables. Un paso llamado `Run checks` no es un cero: es `NO_ME
 ## En CI
 
 ```yaml
-- uses: alexisromtz-lab/ci-silence-audit@v0.1.3
+- uses: alexisromtz-lab/ci-silence-audit@v0.1.4
   with:
     repository: ${{ github.repository }}
 ```
